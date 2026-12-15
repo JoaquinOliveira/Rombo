@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-ink: #121a2b;
+  --color-ink-2: #1b2438;
+  --color-ink-3: #2b3448;
+  --color-paper: #f5f3ec;
+  --color-paper-2: #ebe7dc;
+  --color-sand: #dcd5c4;
+  --color-soft: #4a5263;
+  --color-mute: #8e97aa;
+  --color-orange: #ff5a1f;
+  --color-rust: #b83a0c;
+  --color-pitch: #1f6b45;
+  --color-pitch-2: #237a4f;
+  --color-team: #2f6fdb;
+  --color-rival: #e0322b;
+  --color-gold: #ffd23f;
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+  :where(.grid) > * {
+    min-width: 0;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-team);
+    outline-offset: 2px;
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-ink text-paper hover:bg-ink-2;
+}
+@utility btn-accent {
+  @apply btn bg-orange text-ink hover:brightness-105;
+}
+@utility btn-ghost {
+  @apply btn border border-sand bg-white/60 text-ink hover:border-soft;
+}
+@utility btn-icon {
+  @apply inline-flex size-11 flex-none items-center justify-center rounded-xl border border-sand bg-white text-ink hover:border-soft disabled:opacity-40;
+}
+@utility field {
+  @apply block w-full min-h-11 rounded-xl border border-sand bg-white px-3 text-base text-ink placeholder:text-mute focus:border-ink focus:outline-none;
+}
+@utility label {
+  @apply mb-1 block text-sm font-medium text-soft;
+}
+@utility card {
+  @apply rounded-2xl bg-white p-5 shadow-[0_1px_0_rgba(18,26,43,.06),0_8px_24px_rgba(18,26,43,.06)];
+}
+@utility eyebrow {
+  @apply font-mono text-xs font-bold uppercase tracking-[.08em] text-rust;
+}
+@utility chip {
+  @apply inline-flex min-h-10 items-center rounded-full border border-sand bg-white px-3 text-sm text-ink;
+  &[aria-pressed="true"] {
+    @apply border-ink bg-ink text-paper;
+  }
+}

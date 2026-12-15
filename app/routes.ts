@@ -1,0 +1,18 @@
+import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
+
+export default [
+  index("routes/home.tsx"),
+  route("entrar", "routes/login.tsx"),
+  route("bienvenida", "routes/onboarding.tsx"),
+  layout("routes/app-layout.tsx", [
+    route("app", "routes/dashboard.tsx"),
+    route("app/ejercicios", "routes/exercises.tsx"),
+    route("app/ejercicios/nuevo", "routes/exercise-edit.tsx", { id: "exercise-new" }),
+    route("app/ejercicios/:id", "routes/exercise-detail.tsx"),
+    route("app/ejercicios/:id/editar", "routes/exercise-edit.tsx", { id: "exercise-edit" }),
+    route("app/sesiones", "routes/sessions.tsx"),
+    route("app/sesiones/nueva", "routes/session-edit.tsx", { id: "session-new" }),
+    route("app/sesiones/:id", "routes/session-edit.tsx", { id: "session-edit" }),
+    route("app/perfil", "routes/profile.tsx"),
+  ]),
+] satisfies RouteConfig;

@@ -1,0 +1,75 @@
+import { NavLink, Outlet, redirect, useRouteLoaderData } from "react-router";
+import type { Route } from "./+types/app-layout";
+import { Avatar } from "~/components/bits";
+import { Wordmark } from "~/components/Logo";
+import { getStore } from "~/lib/store";
+import type { AppUser, Profile } from "~/lib/types";
+import { cx } from "~/lib/util";
+
+export async function clientLoader() {
+  const store = getStore();
+  const user = await store.getUser();
+  if (!user) throw redirect("/entrar");
+  const profile = await store.getProfile();
+  if (!profile) throw redirect("/bienvenida");
+  return { user, profile, mode: store.mode };
+}
+
+export function useAppData() {
+  return useRouteLoaderData("routes/app-layout") as { user: AppUser; profile: Profile; mode: "supabase" | "demo" };
+}
+
+const NAV = [
+  { to: "/app", label: "Inicio", end: true, icon: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" },
+  { to: "/app/ejercicios", label: "Ejercicios", end: false, icon: "M12 2l10 10-10 10L2 12z" },
+  { to: "/app/sesiones", label: "Sesiones", end: false, icon: "M5 4h14v17H5zM8 9h8M8 13h8M8 17h5" },
+  { to: "/app/perfil", label: "Perfil", end: false, icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6" },
+];
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+export default function AppLayout({ loaderData }: Route.ComponentProps) {
+  const { profile, mode } = loaderData;
+  return (
+    <div className="min-h-dvh pb-24 md:pb-0">
+      {mode === "demo" && (
+        <div className="bg-gold px-4 py-1.5 text-center text-sm font-medium text-ink">Modo demo: lo que armes se guarda solo en este navegador.</div>
+      )}
+      <header className="sticky top-0 z-20 border-b border-sand bg-paper/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
+          <NavLink to="/app" aria-label="Inicio">
+            <Wordmark />
+          </NavLink>
+          <nav className="ml-4 hidden gap-1 md:flex" aria-label="Principal">
+            {NAV.slice(0, 3).map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("rounded-lg px-3 py-2 font-medium", isActive ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
+          <NavLink to="/app/perfil" className="ml-auto flex items-center gap-3 rounded-full p-1 pr-3 hover:bg-white" aria-label="Mi perfil">
+            <Avatar profile={profile} size="size-9 text-sm" />
+            <span className="hidden text-sm font-semibold sm:inline">{profile.fullName}</span>
+          </NavLink>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6 md:py-10">
+        <Outlet />
+      </main>
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Principal">
+        {NAV.map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium", isActive ? "text-ink" : "text-mute")}>
+            <Icon d={n.icon} />
+            {n.label}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
