@@ -33,3 +33,6 @@ export const CATEGORIES = [
 ];
 
 export const ROLES = ["Entrenador", "Ayudante de campo", "Preparador físico", "Coordinador"];
+
+/** Colores para distinguir grupos (todos legibles con texto blanco). */
+export const GROUP_COLORS = ["#2F6FDB", "#1F6B45", "#B83A0C", "#7A3FC4", "#121A2B", "#C2185B", "#00796B", "#8D6E00"];

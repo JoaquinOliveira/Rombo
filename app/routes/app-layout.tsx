@@ -22,7 +22,9 @@ export function useAppData() {
 const NAV = [
   { to: "/app", label: "Inicio", end: true, icon: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" },
   { to: "/app/ejercicios", label: "Ejercicios", end: false, icon: "M12 2l10 10-10 10L2 12z" },
+  { to: "/app/gimnasio", label: "Gimnasio", end: false, icon: "M2 12h2M20 12h2M6 7v10M18 7v10M4 9v6M20 9v6M6 12h12" },
   { to: "/app/sesiones", label: "Sesiones", end: false, icon: "M5 4h14v17H5zM8 9h8M8 13h8M8 17h5" },
+  { to: "/app/grupos", label: "Grupos", end: false, icon: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 6.5M18 14.8c2.4.6 4 2.4 4 5.2" },
   { to: "/app/perfil", label: "Perfil", end: false, icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6" },
 ];
 
@@ -47,7 +49,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
             <Wordmark />
           </NavLink>
           <nav className="ml-4 hidden gap-1 md:flex" aria-label="Principal">
-            {NAV.slice(0, 3).map((n) => (
+            {NAV.slice(0, 5).map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("rounded-lg px-3 py-2 font-medium", isActive ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
                 {n.label}
               </NavLink>
@@ -62,8 +64,8 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
       <main className="mx-auto max-w-6xl px-4 py-6 md:py-10">
         <Outlet />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Principal">
-        {NAV.map((n) => (
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Principal">
+        {NAV.filter((n) => n.to !== "/app/gimnasio").map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium", isActive ? "text-ink" : "text-mute")}>
             <Icon d={n.icon} />
             {n.label}

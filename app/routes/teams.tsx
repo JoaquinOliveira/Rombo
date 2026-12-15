@@ -1,0 +1,126 @@
+import { useState } from "react";
+import { Link, useRevalidator } from "react-router";
+import type { Route } from "./+types/teams";
+import { useAppData } from "./app-layout";
+import { Empty, PageHeader } from "~/components/bits";
+import { GroupForm, PlayerForm } from "~/components/TeamForms";
+import { getStore } from "~/lib/store";
+import { initials } from "~/lib/util";
+
+export async function clientLoader() {
+  const store = getStore();
+  const [groups, players] = await Promise.all([store.listGroups(), store.listPlayers()]);
+  return { groups, players };
+}
+
+export default function Teams({ loaderData }: Route.ComponentProps) {
+  const { groups, players } = loaderData;
+  const { profile } = useAppData();
+  const { revalidate } = useRevalidator();
+  const [adding, setAdding] = useState<"group" | "player" | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const gById = new Map(groups.map((g) => [g.id, g]));
+
+  return (
+    <div className="flex flex-col gap-10">
+      <PageHeader eyebrow="Plantel" title="Grupos y jugadores" />
+
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold">Grupos</h2>
+          {adding !== "group" && (
+            <button className="btn-accent" onClick={() => setAdding("group")}>
+              + Nuevo grupo
+            </button>
+          )}
+        </div>
+        {adding === "group" && (
+          <div className="card mb-4">
+            <GroupForm
+              categories={profile.categories}
+              onCancel={() => setAdding(null)}
+              submit="Crear grupo"
+              onSave={async (g) => {
+                await getStore().saveGroup(g);
+                setAdding(null);
+                await revalidate();
+              }}
+            />
+          </div>
+        )}
+        {groups.length ? (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {groups.map((g) => {
+              const n = players.filter((p) => p.groupIds.includes(g.id)).length;
+              return (
+                <li key={g.id}>
+                  <Link to={`/app/grupos/${g.id}`} className="card flex items-center gap-4 hover:ring-2 hover:ring-sand">
+                    <span className="grid size-12 flex-none place-items-center rounded-2xl font-display text-lg font-bold text-white" style={{ background: g.color }}>
+                      {initials(g.name)}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-display text-lg font-bold">{g.name}</span>
+                      <span className="text-sm text-soft">{[g.category, n === 1 ? "1 jugador" : `${n} jugadores`].filter(Boolean).join(" · ")}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          adding !== "group" && <Empty title="Sin grupos todavía">Armá grupos por categoría, por puesto o como quieras (ej.: "Sub-14", "Defensores", "Lesionados") y asignales entrenamientos.</Empty>
+        )}
+      </section>
+
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold">Jugadores</h2>
+          {adding !== "player" && (
+            <button className="btn-ghost" onClick={() => setAdding("player")}>
+              + Agregar jugador
+            </button>
+          )}
+        </div>
+        {adding === "player" && (
+          <div className="card mb-4">
+            <PlayerForm
+              key={formKey}
+              groups={groups}
+              onCancel={() => setAdding(null)}
+              submit="Agregar y seguir"
+              onSave={async (p) => {
+                await getStore().savePlayer(p);
+                setFormKey((k) => k + 1); // deja el formulario vacío para cargar el siguiente
+                await revalidate();
+              }}
+            />
+          </div>
+        )}
+        {players.length ? (
+          <ul className="divide-y divide-sand rounded-2xl bg-white">
+            {players.map((p) => (
+              <li key={p.id}>
+                <Link to={`/app/jugadores/${p.id}`} className="flex items-center gap-3 p-3 hover:bg-paper">
+                  <span className="grid size-10 flex-none place-items-center rounded-full bg-paper-2 font-bold">{initials(p.name)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{p.name}</span>
+                    <span className="text-sm text-soft">{p.position || "Sin posición"}</span>
+                  </span>
+                  <span className="hidden flex-wrap justify-end gap-1.5 sm:flex">
+                    {p.groupIds.map((id) => gById.get(id)).filter((g) => g !== undefined).map((g) => (
+                      <span key={g.id} className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white" style={{ background: g.color }}>
+                        {g.name}
+                      </span>
+                    ))}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          adding !== "player" && <Empty title="Sin jugadores todavía">Cargalos para asignarles rutinas individuales, por ejemplo a quien vuelve de una lesión.</Empty>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/exercises";
 import { Empty, PageHeader } from "~/components/bits";
+import { LibraryTabs } from "~/components/GymBits";
 import { ExerciseCard } from "~/components/ExerciseCard";
 import { BASE_EXERCISES } from "~/lib/base-exercises";
 import { AGE_KEYS, AGES, PHASE_KEYS, PHASES } from "~/lib/catalog";
@@ -35,6 +36,7 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
           + Crear ejercicio
         </Link>
       </PageHeader>
+      <LibraryTabs active="field" />
 
       <div className="mb-6 flex flex-col gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Origen">

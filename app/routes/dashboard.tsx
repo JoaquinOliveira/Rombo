@@ -2,23 +2,23 @@ import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
 import { useAppData } from "./app-layout";
 import { Empty } from "~/components/bits";
+import { SessionRow } from "~/components/SessionRow";
 import { getStore } from "~/lib/store";
-import { formatDate } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
-  const [exercises, sessions] = await Promise.all([store.listMyExercises(), store.listSessions()]);
-  return { exerciseCount: exercises.length, sessions };
+  const [exercises, sessions, groups, players] = await Promise.all([store.listMyExercises(), store.listSessions(), store.listGroups(), store.listPlayers()]);
+  return { exerciseCount: exercises.length, sessions, groups, players };
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { profile } = useAppData();
-  const { exerciseCount, sessions } = loaderData;
+  const { exerciseCount, sessions, groups, players } = loaderData;
   const first = profile.fullName.split(" ")[0];
   const stats = [
     { v: exerciseCount, l: "ejercicios propios" },
     { v: sessions.length, l: "sesiones armadas" },
-    { v: profile.categories.length, l: "categorías" },
+    { v: players.length, l: groups.length === 1 ? "jugadores en 1 grupo" : `jugadores en ${groups.length} grupos` },
   ];
   return (
     <div className="flex flex-col gap-8">
@@ -30,8 +30,8 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           <Link to="/app/sesiones/nueva" className="btn-accent">
             Armar la sesión de hoy
           </Link>
-          <Link to="/app/ejercicios/nuevo" className="btn border border-white/25 text-paper hover:border-white/60">
-            Crear un ejercicio
+          <Link to="/app/sesiones/nueva?tipo=gimnasio" className="btn border border-white/25 text-paper hover:border-white/60">
+            Armar una rutina de gimnasio
           </Link>
         </div>
       </section>
@@ -56,12 +56,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           <ul className="grid gap-3 md:grid-cols-2">
             {sessions.slice(0, 4).map((s) => (
               <li key={s.id}>
-                <Link to={`/app/sesiones/${s.id}`} className="card block hover:ring-2 hover:ring-sand">
-                  <p className="font-display text-xl font-bold">{s.title || "Sesión sin nombre"}</p>
-                  <p className="text-sm text-soft">
-                    {[s.category, s.goal, formatDate(s.date)].filter(Boolean).join(" · ")} · {s.items.reduce((t, i) => t + i.minutes, 0)} min
-                  </p>
-                </Link>
+                <SessionRow s={s} groups={groups} players={players} />
               </li>
             ))}
           </ul>
@@ -75,11 +70,23 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         )}
       </section>
 
-      <section className="card flex flex-wrap items-center justify-between gap-4 border-2 border-dashed border-sand bg-transparent shadow-none">
-        <div>
-          <p className="eyebrow">Próximamente</p>
-          <p className="mt-1 font-display text-xl font-bold">Gimnasio: rutinas de fuerza y prevención</p>
-        </div>
+      <section className="grid gap-3 md:grid-cols-2">
+        <Link to="/app/gimnasio" className="card flex items-center justify-between gap-4 bg-ink text-paper hover:ring-2 hover:ring-orange">
+          <div>
+            <p className="eyebrow text-orange">Gimnasio</p>
+            <p className="mt-1 font-display text-xl font-bold">Fuerza, potencia y prevención</p>
+            <p className="text-sm text-paper/70">21 ejercicios y 3 plantillas listas para usar.</p>
+          </div>
+          <span className="text-2xl" aria-hidden="true">→</span>
+        </Link>
+        <Link to="/app/grupos" className="card flex items-center justify-between gap-4 hover:ring-2 hover:ring-sand">
+          <div>
+            <p className="eyebrow">Plantel</p>
+            <p className="mt-1 font-display text-xl font-bold">Grupos y jugadores</p>
+            <p className="text-sm text-soft">Asigná entrenamientos a un grupo o a un jugador.</p>
+          </div>
+          <span className="text-2xl" aria-hidden="true">→</span>
+        </Link>
       </section>
     </div>
   );

@@ -68,6 +68,38 @@ export interface SessionItem {
   minutes: number;
 }
 
+export type Zone = "cua" | "glu" | "isq" | "adu" | "gem" | "cor" | "lum" | "esp" | "pec" | "hom" | "bra";
+export type GymCategory = "fue" | "pot" | "pre" | "cor" | "sup" | "mov";
+
+export interface GymExercise {
+  id: string;
+  title: string;
+  category: GymCategory;
+  zones: Zone[];
+  sets: number;
+  reps: string;
+  load: string;
+  /** Pausa entre series, en segundos. */
+  rest: number;
+  materials: string;
+  steps: string[];
+  keys: string[];
+  /** Para qué le sirve al futbolista. */
+  use: string;
+}
+
+export interface RoutineItem {
+  uid: string;
+  exerciseId: string;
+  sets: number;
+  reps: string;
+  load: string;
+}
+
+/**
+ * Un entrenamiento puede tener parte de cancha, parte de gimnasio o las dos,
+ * y se asigna a grupos enteros y/o a jugadores sueltos.
+ */
 export interface TrainingSession {
   id: string;
   ownerId: string;
@@ -75,7 +107,35 @@ export interface TrainingSession {
   category: string;
   goal: string;
   date: string | null;
+  /** Parte de cancha. */
   items: SessionItem[];
+  /** Parte de gimnasio. */
+  gym: RoutineItem[];
+  /** Momento de la temporada (para el gimnasio). */
+  period: string;
+  groupIds: string[];
+  playerIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Group {
+  id: string;
+  ownerId: string;
+  name: string;
+  category: string;
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Player {
+  id: string;
+  ownerId: string;
+  name: string;
+  position: string;
+  notes: string;
+  groupIds: string[];
   createdAt: string;
   updatedAt: string;
 }

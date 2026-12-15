@@ -13,6 +13,11 @@ export default [
     route("app/sesiones", "routes/sessions.tsx"),
     route("app/sesiones/nueva", "routes/session-edit.tsx", { id: "session-new" }),
     route("app/sesiones/:id", "routes/session-edit.tsx", { id: "session-edit" }),
+    route("app/gimnasio", "routes/gym.tsx"),
+    route("app/gimnasio/:id", "routes/gym-detail.tsx"),
+    route("app/grupos", "routes/teams.tsx"),
+    route("app/grupos/:id", "routes/group-detail.tsx"),
+    route("app/jugadores/:id", "routes/player-detail.tsx"),
     route("app/perfil", "routes/profile.tsx"),
   ]),
 ] satisfies RouteConfig;

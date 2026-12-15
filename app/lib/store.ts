@@ -1,11 +1,16 @@
 import { BASE_EXERCISES } from "./base-exercises";
 import { getSupabase, supabaseConfigured } from "./supabase";
-import type { AppUser, Exercise, Profile, TrainingSession } from "./types";
+import type { AppUser, Exercise, Group, Player, Profile, TrainingSession } from "./types";
 import { nowIso, uid } from "./util";
 
 export type ProfileInput = Omit<Profile, "id" | "createdAt" | "updatedAt">;
 export type ExerciseInput = Omit<Exercise, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
 export type SessionInput = Omit<TrainingSession, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
+export type GroupInput = Pick<Group, "name" | "category" | "color"> & { id?: string };
+export type PlayerInput = Pick<Player, "name" | "position" | "notes" | "groupIds"> & { id?: string };
+
+/** Completa los campos que no tenían las sesiones guardadas antes del gimnasio y los grupos. */
+const fillSession = (s: TrainingSession): TrainingSession => ({ ...s, gym: s.gym ?? [], period: s.period ?? "", groupIds: s.groupIds ?? [], playerIds: s.playerIds ?? [] });
 
 /** Todo lo que la app necesita guardar o leer. Hay dos versiones: Supabase (real) y demo (en el navegador). */
 export interface Store {
@@ -22,6 +27,12 @@ export interface Store {
   getSession(id: string): Promise<TrainingSession | null>;
   saveSession(s: SessionInput): Promise<TrainingSession>;
   deleteSession(id: string): Promise<void>;
+  listGroups(): Promise<Group[]>;
+  saveGroup(g: GroupInput): Promise<Group>;
+  deleteGroup(id: string): Promise<void>;
+  listPlayers(): Promise<Player[]>;
+  savePlayer(p: PlayerInput): Promise<Player>;
+  deletePlayer(id: string): Promise<void>;
 }
 
 const baseById = new Map(BASE_EXERCISES.map((e) => [e.id, e]));
@@ -36,15 +47,19 @@ interface DemoData {
   profile: Profile | null;
   exercises: Exercise[];
   sessions: TrainingSession[];
+  groups: Group[];
+  players: Player[];
 }
 
 function readDemo(): DemoData {
   try {
     const d = JSON.parse(localStorage.getItem(DEMO_KEY) ?? "null");
-    if (d && Array.isArray(d.exercises)) return d;
+    if (d && Array.isArray(d.exercises)) return { groups: [], players: [], ...d, sessions: (d.sessions ?? []).map(fillSession) };
   } catch {}
-  return { user: null, profile: null, exercises: [], sessions: [] };
+  return { user: null, profile: null, exercises: [], sessions: [], groups: [], players: [] };
 }
+
+const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name, "es");
 function writeDemo(d: DemoData) {
   localStorage.setItem(DEMO_KEY, JSON.stringify(d));
 }
@@ -101,7 +116,7 @@ const demoStore: Store = {
     const d = readDemo();
     const now = nowIso();
     const prev = s.id ? d.sessions.find((x) => x.id === s.id) : undefined;
-    const saved: TrainingSession = { ...s, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", createdAt: prev?.createdAt ?? now, updatedAt: now };
+    const saved: TrainingSession = fillSession({ ...s, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", createdAt: prev?.createdAt ?? now, updatedAt: now });
     d.sessions = [saved, ...d.sessions.filter((x) => x.id !== saved.id)];
     writeDemo(d);
     return saved;
@@ -109,6 +124,43 @@ const demoStore: Store = {
   async deleteSession(id) {
     const d = readDemo();
     d.sessions = d.sessions.filter((x) => x.id !== id);
+    writeDemo(d);
+  },
+  async listGroups() {
+    return [...readDemo().groups].sort(byName);
+  },
+  async saveGroup(g) {
+    const d = readDemo();
+    const now = nowIso();
+    const prev = g.id ? d.groups.find((x) => x.id === g.id) : undefined;
+    const saved: Group = { name: g.name, category: g.category, color: g.color, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", createdAt: prev?.createdAt ?? now, updatedAt: now };
+    d.groups = [saved, ...d.groups.filter((x) => x.id !== saved.id)];
+    writeDemo(d);
+    return saved;
+  },
+  async deleteGroup(id) {
+    const d = readDemo();
+    d.groups = d.groups.filter((x) => x.id !== id);
+    d.players = d.players.map((p) => ({ ...p, groupIds: p.groupIds.filter((g) => g !== id) }));
+    d.sessions = d.sessions.map((s) => ({ ...s, groupIds: s.groupIds.filter((g) => g !== id) }));
+    writeDemo(d);
+  },
+  async listPlayers() {
+    return [...readDemo().players].sort(byName);
+  },
+  async savePlayer(p) {
+    const d = readDemo();
+    const now = nowIso();
+    const prev = p.id ? d.players.find((x) => x.id === p.id) : undefined;
+    const saved: Player = { name: p.name, position: p.position, notes: p.notes, groupIds: p.groupIds, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", createdAt: prev?.createdAt ?? now, updatedAt: now };
+    d.players = [saved, ...d.players.filter((x) => x.id !== saved.id)];
+    writeDemo(d);
+    return saved;
+  },
+  async deletePlayer(id) {
+    const d = readDemo();
+    d.players = d.players.filter((x) => x.id !== id);
+    d.sessions = d.sessions.map((s) => ({ ...s, playerIds: s.playerIds.filter((p) => p !== id) }));
     writeDemo(d);
   },
 };
@@ -163,6 +215,23 @@ const toSession = (r: Row): TrainingSession => ({
   goal: r.goal ?? "",
   date: r.date ?? null,
   items: r.items ?? [],
+  gym: r.gym ?? [],
+  period: r.period ?? "",
+  groupIds: r.group_ids ?? [],
+  playerIds: r.player_ids ?? [],
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+
+const toGroup = (r: Row): Group => ({ id: r.id, ownerId: r.owner_id, name: r.name, category: r.category ?? "", color: r.color ?? "#2F6FDB", createdAt: r.created_at, updatedAt: r.updated_at });
+
+const toPlayer = (r: Row): Player => ({
+  id: r.id,
+  ownerId: r.owner_id,
+  name: r.name,
+  position: r.position ?? "",
+  notes: r.notes ?? "",
+  groupIds: r.group_ids ?? [],
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -255,12 +324,49 @@ const supabaseStore: Store = {
       goal: s.goal,
       date: s.date,
       items: s.items,
+      gym: s.gym,
+      period: s.period,
+      group_ids: s.groupIds,
+      player_ids: s.playerIds,
     };
     const r = check(await getSupabase().from("sessions").upsert(row).select().single());
     return toSession(r);
   },
   async deleteSession(id) {
     check(await getSupabase().from("sessions").delete().eq("id", id));
+  },
+  async listGroups() {
+    const id = await requireUserId();
+    const r = check(await getSupabase().from("groups").select("*").eq("owner_id", id).order("name"));
+    return (r ?? []).map(toGroup);
+  },
+  async saveGroup(g) {
+    const owner = await requireUserId();
+    const r = check(await getSupabase().from("groups").upsert({ ...(g.id ? { id: g.id } : {}), owner_id: owner, name: g.name, category: g.category, color: g.color }).select().single());
+    return toGroup(r);
+  },
+  async deleteGroup(id) {
+    // Las referencias en jugadores y sesiones las limpia un trigger de la base.
+    check(await getSupabase().from("groups").delete().eq("id", id));
+  },
+  async listPlayers() {
+    const id = await requireUserId();
+    const r = check(await getSupabase().from("players").select("*").eq("owner_id", id).order("name"));
+    return (r ?? []).map(toPlayer);
+  },
+  async savePlayer(p) {
+    const owner = await requireUserId();
+    const r = check(
+      await getSupabase()
+        .from("players")
+        .upsert({ ...(p.id ? { id: p.id } : {}), owner_id: owner, name: p.name, position: p.position, notes: p.notes, group_ids: p.groupIds })
+        .select()
+        .single(),
+    );
+    return toPlayer(r);
+  },
+  async deletePlayer(id) {
+    check(await getSupabase().from("players").delete().eq("id", id));
   },
 };
 

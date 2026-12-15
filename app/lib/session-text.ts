@@ -1,22 +1,60 @@
 import { PHASES } from "./catalog";
-import type { Exercise, SessionItem } from "./types";
+import { gymById, routineMinutes } from "./gym";
+import type { Exercise, Group, Player, RoutineItem, SessionItem } from "./types";
 import { formatDate } from "./util";
 
-export function sessionText(s: { title: string; category: string; goal: string; date: string | null; items: SessionItem[] }, byId: Map<string, Exercise>) {
-  const total = s.items.reduce((t, i) => t + i.minutes, 0);
+interface TextSession {
+  title: string;
+  category: string;
+  goal: string;
+  date: string | null;
+  items: SessionItem[];
+  gym: RoutineItem[];
+  period: string;
+  groupIds: string[];
+  playerIds: string[];
+}
+
+/** Nombres de los grupos y jugadores a los que va dirigido el entrenamiento. */
+export function assigneeNames(s: Pick<TextSession, "groupIds" | "playerIds">, groups: Group[], players: Player[]) {
+  return [
+    ...groups.filter((g) => s.groupIds.includes(g.id)).map((g) => g.name),
+    ...players.filter((p) => s.playerIds.includes(p.id)).map((p) => p.name),
+  ];
+}
+
+/** Texto listo para pegar en WhatsApp. */
+export function sessionText(s: TextSession, byId: Map<string, Exercise>, groups: Group[] = [], players: Player[] = []) {
+  const field = s.items.reduce((t, i) => t + i.minutes, 0);
+  const gym = routineMinutes(s.gym);
+  const who = assigneeNames(s, groups, players);
   const head = [
     [s.title || "Entrenamiento", formatDate(s.date)].filter(Boolean).join(" · "),
+    who.length ? `Para: ${who.join(", ")}` : "",
     s.category && `Categoría: ${s.category}`,
     s.goal && `Objetivo: ${s.goal}`,
-    `Duración total: ${total} min`,
+    [s.items.length && `Cancha ${field} min`, s.gym.length && `Gimnasio ~${gym} min`].filter(Boolean).join(" + "),
   ].filter(Boolean);
-  const body = s.items.map((it, i) => {
-    const e = byId.get(it.exerciseId);
-    if (!e) return `${i + 1}. (ejercicio borrado) · ${it.minutes} min`;
-    const lines = [`${i + 1}. ${e.title} · ${it.minutes} min (${PHASES[e.phase].name})`];
-    if (e.steps.length) lines.push(`   ${e.steps.slice(0, 2).join(" ")}`);
-    if (e.materials) lines.push(`   Materiales: ${e.materials}`);
-    return lines.join("\n");
-  });
-  return `${head.join("\n")}\n\n${body.join("\n\n")}`;
+
+  const parts: string[] = [head.join("\n")];
+  if (s.items.length) {
+    const body = s.items.map((it, i) => {
+      const e = byId.get(it.exerciseId);
+      if (!e) return `${i + 1}. (ejercicio borrado) · ${it.minutes} min`;
+      const lines = [`${i + 1}. ${e.title} · ${it.minutes} min (${PHASES[e.phase].name})`];
+      if (e.steps.length) lines.push(`   ${e.steps.slice(0, 2).join(" ")}`);
+      if (e.materials) lines.push(`   Materiales: ${e.materials}`);
+      return lines.join("\n");
+    });
+    parts.push(`*CANCHA*\n${body.join("\n\n")}`);
+  }
+  if (s.gym.length) {
+    const body = s.gym.map((it, i) => {
+      const e = gymById.get(it.exerciseId);
+      if (!e) return `${i + 1}. (ejercicio borrado)`;
+      return `${i + 1}. ${e.title}: ${it.sets} x ${it.reps}${it.load && it.load !== "—" ? ` · ${it.load}` : ""} · pausa ${e.rest} s`;
+    });
+    parts.push(`*GIMNASIO*${s.period ? ` (${s.period})` : ""}\n${body.join("\n")}`);
+  }
+  return parts.join("\n\n");
 }

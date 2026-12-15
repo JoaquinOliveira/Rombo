@@ -1,78 +1,143 @@
 import { useMemo, useState } from "react";
 import { Link, useLoaderData, useNavigate, type ClientLoaderFunctionArgs } from "react-router";
 import { useAppData } from "./app-layout";
+import { AssignPicker } from "~/components/AssignPicker";
 import { PhaseTag } from "~/components/bits";
+import { BodyMap } from "~/components/BodyMap";
+import { GymTag } from "~/components/GymBits";
 import { BASE_EXERCISES } from "~/lib/base-exercises";
 import { CATEGORIES, PHASE_KEYS, PHASES } from "~/lib/catalog";
+import { GYM_CATEGORIES, GYM_CATEGORY_KEYS, GYM_EXERCISES, GYM_TEMPLATES, gymById, KEY_ZONES, routineMinutes, SEASON_PERIODS, ZONE_KEYS, ZONES } from "~/lib/gym";
 import { sessionText } from "~/lib/session-text";
 import { getStore, type SessionInput } from "~/lib/store";
-import type { Exercise, Phase, SessionItem } from "~/lib/types";
+import type { Exercise, GymCategory, GymExercise, Phase, RoutineItem, SessionItem, Zone } from "~/lib/types";
 import { cx, norm, todayLocal, uid } from "~/lib/util";
+
+type Part = "field" | "gym";
 
 export async function clientLoader({ params, request }: ClientLoaderFunctionArgs) {
   const store = getStore();
-  const mine = await store.listMyExercises();
+  const [mine, groups, players] = await Promise.all([store.listMyExercises(), store.listGroups(), store.listPlayers()]);
   const exercises = [...mine, ...BASE_EXERCISES];
   if (params.id) {
     const s = await store.getSession(params.id);
     if (!s) throw new Response("No encontrada", { status: 404 });
     const { ownerId, createdAt, updatedAt, ...input } = s;
-    return { input: input as SessionInput, exercises, editing: true };
+    const parts = { field: input.items.length > 0 || !input.gym.length, gym: input.gym.length > 0 };
+    return { input: input as SessionInput, exercises, groups, players, parts, editing: true };
   }
-  const add = new URL(request.url).searchParams.get("agregar");
-  const first = add ? exercises.find((e) => e.id === add) : undefined;
+  const sp = new URL(request.url).searchParams;
+  const tipo = sp.get("tipo"); // cancha | gimnasio | ambos
+  const add = sp.get("agregar");
+  const tpl = GYM_TEMPLATES.find((t) => t.key === sp.get("plantilla"));
+  const fieldFirst = add ? exercises.find((e) => e.id === add) : undefined;
+  const gymFirst = add ? gymById.get(add) : undefined;
+  const group = sp.get("grupo");
+  const player = sp.get("jugador");
   const input: SessionInput = {
-    title: "",
+    title: tpl?.name ?? "",
     category: "",
     goal: "",
     date: todayLocal(),
-    items: first ? [{ uid: uid(), exerciseId: first.id, minutes: first.minutes }] : [],
+    items: fieldFirst ? [{ uid: uid(), exerciseId: fieldFirst.id, minutes: fieldFirst.minutes }] : [],
+    gym: tpl ? tpl.items.map((i) => ({ uid: uid(), ...i })) : gymFirst ? [routineItem(gymFirst)] : [],
+    period: tpl?.period ?? "",
+    groupIds: group && groups.some((g) => g.id === group) ? [group] : [],
+    playerIds: player && players.some((p) => p.id === player) ? [player] : [],
   };
-  return { input, exercises, editing: false };
+  const gym = tipo === "gimnasio" || tipo === "ambos" || input.gym.length > 0;
+  const parts = { field: tipo === "ambos" || (!gym && tipo !== "gimnasio") || input.items.length > 0, gym };
+  return { input, exercises, groups, players, parts, editing: false };
+}
+
+const routineItem = (e: GymExercise): RoutineItem => ({ uid: uid(), exerciseId: e.id, sets: e.sets, reps: e.reps, load: e.load });
+
+function move<T>(list: T[], i: number, d: number) {
+  const j = i + d;
+  if (j < 0 || j >= list.length) return list;
+  const next = [...list];
+  [next[i], next[j]] = [next[j]!, next[i]!];
+  return next;
+}
+
+function RowButtons({ i, len, onMove, onRemove, name }: { i: number; len: number; onMove: (d: number) => void; onRemove: () => void; name: string }) {
+  return (
+    <div className="flex gap-1">
+      <button className="btn-icon" onClick={() => onMove(-1)} disabled={i === 0} aria-label={`Subir ${name}`}>
+        ↑
+      </button>
+      <button className="btn-icon" onClick={() => onMove(1)} disabled={i === len - 1} aria-label={`Bajar ${name}`}>
+        ↓
+      </button>
+      <button className="btn-icon" onClick={onRemove} aria-label={`Quitar ${name}`}>
+        ✕
+      </button>
+    </div>
+  );
 }
 
 export default function SessionEdit() {
-  const { input, exercises, editing } = useLoaderData<typeof clientLoader>();
+  const { input, exercises, groups, players, parts: initialParts, editing } = useLoaderData<typeof clientLoader>();
   const { profile } = useAppData();
   const navigate = useNavigate();
   const byId = useMemo(() => new Map<string, Exercise>(exercises.map((e) => [e.id, e])), [exercises]);
   const [s, setS] = useState<SessionInput>(input);
+  const [parts, setParts] = useState(initialParts);
+  const [tab, setTab] = useState<Part>(initialParts.field ? "field" : "gym");
   const [q, setQ] = useState("");
   const [phase, setPhase] = useState<Phase | "">("");
+  const [gcat, setGcat] = useState<GymCategory | "">("");
   const [msg, setMsg] = useState<string | null>(null);
   const [copyText, setCopyText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof SessionInput>(k: K, v: SessionInput[K]) => setS((x) => ({ ...x, [k]: v }));
   const setItems = (items: SessionItem[]) => set("items", items);
+  const setGym = (gym: RoutineItem[]) => set("gym", gym);
 
-  const total = s.items.reduce((t, i) => t + i.minutes, 0);
+  // Lo que se guarda: solo las partes elegidas.
+  const out: SessionInput = { ...s, items: parts.field ? s.items : [], gym: parts.gym ? s.gym : [] };
+  const fieldMin = out.items.reduce((t, i) => t + i.minutes, 0);
+  const gymMin = routineMinutes(out.gym);
+  const empty = !out.items.length && !out.gym.length;
   const cats = [...new Set([...profile.categories, ...CATEGORIES])];
+  const activeTab: Part = parts[tab] ? tab : parts.field ? "field" : "gym";
   const n = norm(q);
-  const options = exercises.filter((e) => (!phase || e.phase === phase) && (!n || norm(e.title).includes(n)));
+  const fieldOptions = exercises.filter((e) => (!phase || e.phase === phase) && (!n || norm(e.title).includes(n)));
+  const gymOptions = GYM_EXERCISES.filter((e) => (!gcat || e.category === gcat) && (!n || norm(`${e.title} ${e.zones.map((z) => ZONES[z]).join(" ")}`).includes(n)));
+
+  const counts = useMemo(() => {
+    const c: Partial<Record<Zone, number>> = {};
+    for (const it of s.gym) for (const z of gymById.get(it.exerciseId)?.zones ?? []) c[z] = (c[z] ?? 0) + 1;
+    return c;
+  }, [s.gym]);
+  const missing = KEY_ZONES.filter((z) => !counts[z]);
 
   const flash = (m: string) => {
     setMsg(m);
     window.setTimeout(() => setMsg((x) => (x === m ? null : x)), 4000);
   };
 
-  const add = (e: Exercise) => {
-    setItems([...s.items, { uid: uid(), exerciseId: e.id, minutes: e.minutes }]);
-    flash(`Agregado: ${e.title}`);
+  const togglePart = (p: Part) => {
+    const next = { ...parts, [p]: !parts[p] };
+    if (!next.field && !next.gym) return flash("El entrenamiento necesita al menos una parte.");
+    setParts(next);
+    if (next[p]) setTab(p);
   };
-  const move = (i: number, d: number) => {
-    const j = i + d;
-    if (j < 0 || j >= s.items.length) return;
-    const next = [...s.items];
-    [next[i], next[j]] = [next[j]!, next[i]!];
-    setItems(next);
+
+  const loadTemplate = (key: string) => {
+    const t = GYM_TEMPLATES.find((x) => x.key === key);
+    if (!t) return;
+    if (s.gym.length && !window.confirm?.("¿Reemplazar la rutina actual por la plantilla?")) return;
+    setS((x) => ({ ...x, gym: t.items.map((i) => ({ uid: uid(), ...i })), period: t.period, title: x.title || t.name }));
+    flash(`Plantilla cargada: ${t.name}`);
   };
 
   const save = async () => {
     setBusy(true);
     try {
-      const saved = await getStore().saveSession(s);
+      const saved = await getStore().saveSession(out);
       setS((x) => ({ ...x, id: saved.id }));
-      flash("Sesión guardada.");
+      flash("Entrenamiento guardado.");
       if (!editing) navigate(`/app/sesiones/${saved.id}`, { replace: true });
     } catch (e) {
       flash(e instanceof Error ? e.message : "No se pudo guardar.");
@@ -82,7 +147,7 @@ export default function SessionEdit() {
   };
 
   const copy = async () => {
-    const t = sessionText(s, byId);
+    const t = sessionText(out, byId, groups, players);
     try {
       await navigator.clipboard.writeText(t);
       setCopyText(null);
@@ -99,15 +164,15 @@ export default function SessionEdit() {
       </Link>
       <div className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-2">{editing ? "Sesión" : "Nueva sesión"}</p>
+          <p className="eyebrow mb-2">{editing ? "Entrenamiento" : "Nuevo entrenamiento"}</p>
           <h1 className="text-4xl font-bold md:text-5xl">{s.title || "Sesión del día"}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-ghost" onClick={copy} disabled={!s.items.length}>
+          <button className="btn-ghost" onClick={copy} disabled={empty}>
             Copiar para WhatsApp
           </button>
           <button className="btn-accent" onClick={save} disabled={busy}>
-            {busy ? "Guardando…" : "Guardar sesión"}
+            {busy ? "Guardando…" : "Guardar"}
           </button>
         </div>
       </div>
@@ -122,40 +187,102 @@ export default function SessionEdit() {
       )}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
+        {/* ------------------------------------------------ biblioteca --- */}
         <section className="order-2 lg:order-1">
           <h2 className="mb-3 text-2xl font-bold">Sumar ejercicios</h2>
-          <input className="field" type="search" id="ses-q" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio" value={q} onChange={(e) => setQ(e.target.value)} />
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button className="chip" aria-pressed={phase === ""} onClick={() => setPhase("")}>
-              Todos
-            </button>
-            {PHASE_KEYS.map((k) => (
-              <button key={k} className="chip" aria-pressed={phase === k} onClick={() => setPhase(k)}>
-                {PHASES[k].name}
-              </button>
-            ))}
-          </div>
-          <ul className="mt-4 divide-y divide-sand rounded-2xl bg-white">
-            {options.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 p-3">
-                <div className="min-w-0 flex-1">
-                  <Link to={`/app/ejercicios/${e.id}`} className="font-semibold hover:underline">
-                    {e.title}
-                  </Link>
-                  <div className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
-                    <PhaseTag phase={e.phase} /> · {e.minutes} min {e.ownerId ? "· Mío" : ""}
-                  </div>
-                </div>
-                <button className="btn-icon text-xl" onClick={() => add(e)} aria-label={`Agregar ${e.title}`}>
-                  +
+          {parts.field && parts.gym && (
+            <div className="mb-3 grid grid-cols-2 rounded-xl bg-paper-2 p-1" role="tablist" aria-label="Biblioteca">
+              {(["field", "gym"] as Part[]).map((p) => (
+                <button key={p} role="tab" aria-selected={activeTab === p} className={cx("rounded-lg py-2 font-semibold", activeTab === p ? "bg-white shadow-sm" : "text-soft")} onClick={() => setTab(p)}>
+                  {p === "field" ? "Cancha" : "Gimnasio"}
                 </button>
-              </li>
-            ))}
-            {!options.length && <li className="p-4 text-soft">No hay ejercicios con ese filtro.</li>}
-          </ul>
+              ))}
+            </div>
+          )}
+          <input className="field" type="search" id="ses-q" placeholder={activeTab === "gym" ? "Buscar: nórdico, core…" : "Buscar ejercicio"} aria-label="Buscar ejercicio" value={q} onChange={(e) => setQ(e.target.value)} />
+
+          {activeTab === "field" ? (
+            <>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button className="chip" aria-pressed={phase === ""} onClick={() => setPhase("")}>
+                  Todos
+                </button>
+                {PHASE_KEYS.map((k) => (
+                  <button key={k} className="chip" aria-pressed={phase === k} onClick={() => setPhase(k)}>
+                    {PHASES[k].name}
+                  </button>
+                ))}
+              </div>
+              <ul className="mt-4 divide-y divide-sand rounded-2xl bg-white">
+                {fieldOptions.map((e) => (
+                  <li key={e.id} className="flex items-center gap-3 p-3">
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/app/ejercicios/${e.id}`} className="font-semibold hover:underline">
+                        {e.title}
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
+                        <PhaseTag phase={e.phase} /> · {e.minutes} min {e.ownerId ? "· Mío" : ""}
+                      </div>
+                    </div>
+                    <button
+                      className="btn-icon text-xl"
+                      onClick={() => {
+                        setItems([...s.items, { uid: uid(), exerciseId: e.id, minutes: e.minutes }]);
+                        flash(`Agregado: ${e.title}`);
+                      }}
+                      aria-label={`Agregar ${e.title}`}
+                    >
+                      +
+                    </button>
+                  </li>
+                ))}
+                {!fieldOptions.length && <li className="p-4 text-soft">No hay ejercicios con ese filtro.</li>}
+              </ul>
+            </>
+          ) : (
+            <>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button className="chip" aria-pressed={gcat === ""} onClick={() => setGcat("")}>
+                  Todos
+                </button>
+                {GYM_CATEGORY_KEYS.map((k) => (
+                  <button key={k} className="chip gap-2" aria-pressed={gcat === k} onClick={() => setGcat(k)}>
+                    <span className="size-2.5 rounded-full" style={{ background: GYM_CATEGORIES[k].color }} />
+                    {GYM_CATEGORIES[k].name}
+                  </button>
+                ))}
+              </div>
+              <ul className="mt-4 divide-y divide-sand rounded-2xl bg-white">
+                {gymOptions.map((e) => (
+                  <li key={e.id} className="flex items-center gap-3 p-3">
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/app/gimnasio/${e.id}`} className="font-semibold hover:underline">
+                        {e.title}
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
+                        <GymTag category={e.category} /> · {e.sets} x {e.reps}
+                      </div>
+                    </div>
+                    <button
+                      className="btn-icon text-xl"
+                      onClick={() => {
+                        setGym([...s.gym, routineItem(e)]);
+                        flash(`Agregado: ${e.title}`);
+                      }}
+                      aria-label={`Agregar ${e.title}`}
+                    >
+                      +
+                    </button>
+                  </li>
+                ))}
+                {!gymOptions.length && <li className="p-4 text-soft">No hay ejercicios con ese filtro.</li>}
+              </ul>
+            </>
+          )}
         </section>
 
-        <section className="order-1 lg:order-2">
+        {/* --------------------------------------------- entrenamiento --- */}
+        <section className="order-1 flex flex-col gap-6 lg:order-2">
           <div className="card flex flex-col gap-4">
             <label>
               <span className="label">Nombre</span>
@@ -180,13 +307,36 @@ export default function SessionEdit() {
                 <input className="field" id="ses-goal" value={s.goal} onChange={(e) => set("goal", e.target.value)} placeholder="Pase y desmarque" />
               </label>
             </div>
-
             <div>
+              <span className="label">Incluye</span>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Partes del entrenamiento">
+                <button className="chip" aria-pressed={parts.field} onClick={() => togglePart("field")}>
+                  Cancha
+                </button>
+                <button className="chip" aria-pressed={parts.gym} onClick={() => togglePart("gym")}>
+                  Gimnasio
+                </button>
+              </div>
+            </div>
+            <div>
+              <span className="label">Para quién</span>
+              <AssignPicker groups={groups} players={players} groupIds={s.groupIds} playerIds={s.playerIds} onChange={(v) => setS((x) => ({ ...x, ...v }))} />
+            </div>
+          </div>
+
+          {parts.field && (
+            <div className="card flex flex-col gap-4">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-2xl font-bold">Cancha</h2>
+                <span className="text-soft">
+                  <b className="font-display text-3xl text-ink">{fieldMin}</b> min
+                </span>
+              </div>
               <div className="flex h-10 overflow-hidden rounded-lg bg-paper-2" aria-hidden="true">
                 {s.items.map((it) => {
                   const e = byId.get(it.exerciseId);
                   const p = e ? PHASES[e.phase] : { color: "#999", text: "#fff" };
-                  const w = total ? (it.minutes / total) * 100 : 0;
+                  const w = fieldMin ? (it.minutes / fieldMin) * 100 : 0;
                   return (
                     <span key={it.uid} className="flex items-center justify-center border-r-2 border-white font-mono text-xs font-bold last:border-0" style={{ width: `${w}%`, background: p.color, color: p.text }}>
                       {w > 8 ? it.minutes : ""}
@@ -194,68 +344,135 @@ export default function SessionEdit() {
                   );
                 })}
               </div>
-              <p className="mt-2 flex items-baseline justify-between text-soft">
-                <span>
-                  <b className="font-display text-4xl text-ink">{total}</b> min
-                </span>
-                <span>{s.items.length === 1 ? "1 ejercicio" : `${s.items.length} ejercicios`}</span>
-              </p>
+              <ol className="divide-y divide-sand border-t border-sand">
+                {s.items.map((it, i) => {
+                  const e = byId.get(it.exerciseId);
+                  const name = e?.title ?? "ejercicio";
+                  return (
+                    <li key={it.uid} className="flex flex-wrap items-center gap-3 py-3">
+                      <span className="size-3 flex-none rounded-full" style={{ background: e ? PHASES[e.phase].color : "#999" }} />
+                      <div className="min-w-[11rem] flex-1">
+                        <p className="font-semibold leading-tight">{e?.title ?? "Ejercicio borrado"}</p>
+                        {e && <p className="text-sm text-soft">{PHASES[e.phase].name}</p>}
+                      </div>
+                      <label className="ml-6 flex items-center gap-2 text-sm text-soft sm:ml-0">
+                        <input
+                          className="field w-20 text-center"
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={120}
+                          id={`min-${it.uid}`}
+                          aria-label={`Minutos de ${name}`}
+                          value={it.minutes}
+                          onChange={(ev) => setItems(s.items.map((x) => (x.uid === it.uid ? { ...x, minutes: Math.max(0, Math.min(120, Number(ev.target.value) || 0)) } : x)))}
+                        />
+                        min
+                      </label>
+                      <RowButtons i={i} len={s.items.length} name={name} onMove={(d) => setItems(move(s.items, i, d))} onRemove={() => setItems(s.items.filter((x) => x.uid !== it.uid))} />
+                    </li>
+                  );
+                })}
+              </ol>
+              {!s.items.length && <p className="rounded-xl bg-paper p-4 text-soft">Sumá ejercicios de cancha desde la lista con el botón +.</p>}
             </div>
+          )}
 
-            <ol className="divide-y divide-sand border-t border-sand">
-              {s.items.map((it, i) => {
-                const e = byId.get(it.exerciseId);
-                return (
-                  <li key={it.uid} className="flex flex-wrap items-center gap-3 py-3">
-                    <span className="size-3 flex-none rounded-full" style={{ background: e ? PHASES[e.phase].color : "#999" }} />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold leading-tight">{e?.title ?? "Ejercicio borrado"}</p>
-                      {e && <p className="text-sm text-soft">{PHASES[e.phase].name}</p>}
-                    </div>
-                    <label className="flex items-center gap-2 text-sm text-soft">
-                      <input
-                        className="field w-20 text-center"
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={120}
-                        id={`min-${it.uid}`}
-                        aria-label={`Minutos de ${e?.title ?? "ejercicio"}`}
-                        value={it.minutes}
-                        onChange={(ev) => setItems(s.items.map((x) => (x.uid === it.uid ? { ...x, minutes: Math.max(0, Math.min(120, Number(ev.target.value) || 0)) } : x)))}
-                      />
-                      min
-                    </label>
-                    <div className="flex gap-1">
-                      <button className="btn-icon" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Subir">
-                        ↑
-                      </button>
-                      <button className="btn-icon" onClick={() => move(i, 1)} disabled={i === s.items.length - 1} aria-label="Bajar">
-                        ↓
-                      </button>
-                      <button className="btn-icon" onClick={() => setItems(s.items.filter((x) => x.uid !== it.uid))} aria-label={`Quitar ${e?.title ?? "ejercicio"}`}>
-                        ✕
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-            {!s.items.length && <p className={cx("rounded-xl bg-paper p-4 text-soft")}>Sumá ejercicios desde la lista con el botón +.</p>}
+          {parts.gym && (
+            <div className="card flex flex-col gap-4">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-2xl font-bold">Gimnasio</h2>
+                <span className="text-soft">
+                  ~<b className="font-display text-3xl text-ink">{gymMin}</b> min
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label>
+                  <span className="label">Momento de la temporada</span>
+                  <select className="field" id="ses-period" value={s.period} onChange={(e) => set("period", e.target.value)}>
+                    <option value="">Sin definir</option>
+                    {SEASON_PERIODS.map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span className="label">Cargar plantilla</span>
+                  <select className="field" id="ses-tpl" value="" onChange={(e) => loadTemplate(e.target.value)}>
+                    <option value="">Elegir…</option>
+                    {GYM_TEMPLATES.map((t) => (
+                      <option key={t.key} value={t.key}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <ol className="divide-y divide-sand border-t border-sand">
+                {s.gym.map((it, i) => {
+                  const e = gymById.get(it.exerciseId);
+                  const name = e?.title ?? "ejercicio";
+                  const upd = (patch: Partial<RoutineItem>) => setGym(s.gym.map((x) => (x.uid === it.uid ? { ...x, ...patch } : x)));
+                  return (
+                    <li key={it.uid} className="flex flex-col gap-2 py-3">
+                      <div className="flex items-center gap-3">
+                        <span className="size-3 flex-none rounded-full" style={{ background: e ? GYM_CATEGORIES[e.category].color : "#999" }} />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold leading-tight">{e?.title ?? "Ejercicio borrado"}</p>
+                          {e && <p className="text-sm text-soft">{GYM_CATEGORIES[e.category].name} · pausa {e.rest} s</p>}
+                        </div>
+                        <RowButtons i={i} len={s.gym.length} name={name} onMove={(d) => setGym(move(s.gym, i, d))} onRemove={() => setGym(s.gym.filter((x) => x.uid !== it.uid))} />
+                      </div>
+                      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-2 pl-6">
+                        <label>
+                          <span className="sr-only">Series de {name}</span>
+                          <input className="field text-center" type="number" inputMode="numeric" min={1} max={10} id={`sets-${it.uid}`} value={it.sets} onChange={(ev) => upd({ sets: Math.max(1, Math.min(10, Number(ev.target.value) || 1)) })} />
+                        </label>
+                        <label>
+                          <span className="sr-only">Repeticiones de {name}</span>
+                          <input className="field" id={`reps-${it.uid}`} value={it.reps} onChange={(ev) => upd({ reps: ev.target.value })} placeholder="8 c/pierna" />
+                        </label>
+                        <label>
+                          <span className="sr-only">Carga de {name}</span>
+                          <input className="field" id={`load-${it.uid}`} value={it.load} onChange={(ev) => upd({ load: ev.target.value })} placeholder="RPE 7" />
+                        </label>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              {s.gym.length > 0 && <p className="-mt-2 pl-6 text-xs text-mute">Series · repeticiones · carga</p>}
+              {!s.gym.length && <p className="rounded-xl bg-paper p-4 text-soft">Sumá ejercicios de gimnasio desde la lista o cargá una plantilla.</p>}
+              {s.gym.length > 0 && (
+                <div className="grid items-center gap-4 rounded-xl bg-paper p-4 sm:grid-cols-[minmax(0,180px)_1fr]">
+                  <BodyMap counts={counts} className="mx-auto h-auto w-full max-w-[180px]" label="Zonas que trabaja la rutina" />
+                  <div className="flex flex-col gap-1.5 text-sm">
+                    {ZONE_KEYS.filter((z) => counts[z]).map((z) => (
+                      <div key={z} className="flex items-center gap-2">
+                        <span className="w-24 flex-none">{ZONES[z]}</span>
+                        <span className="h-2 rounded-full bg-orange" style={{ width: `${Math.min(100, counts[z]! * 25)}%` }} />
+                        <span className="text-soft">{counts[z]}</span>
+                      </div>
+                    ))}
+                    {missing.length > 0 && <p className="mt-2 font-medium text-rust">Falta trabajar: {missing.map((z) => ZONES[z].toLowerCase()).join(", ")}. Son zonas clave para prevenir lesiones en el futbolista.</p>}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
-            {editing && (
-              <button
-                className="self-start text-sm font-semibold text-rival hover:underline"
-                onClick={async () => {
-                  if (!s.id || !window.confirm?.("¿Borrar esta sesión?")) return;
-                  await getStore().deleteSession(s.id);
-                  navigate("/app/sesiones");
-                }}
-              >
-                Borrar sesión
-              </button>
-            )}
-          </div>
+          {editing && (
+            <button
+              className="self-start text-sm font-semibold text-rival hover:underline"
+              onClick={async () => {
+                if (!s.id || !window.confirm?.("¿Borrar este entrenamiento?")) return;
+                await getStore().deleteSession(s.id);
+                navigate("/app/sesiones");
+              }}
+            >
+              Borrar entrenamiento
+            </button>
+          )}
         </section>
       </div>
     </div>
