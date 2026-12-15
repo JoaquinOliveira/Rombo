@@ -42,3 +42,10 @@ export function formatDate(iso: string | null) {
     month: "short",
   });
 }
+
+/** Código corto para vincular jugadores (sin letras que se confunden: 0/O, 1/I/L). */
+export function inviteCode() {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(bytes, (b) => abc[b % abc.length]).join("");
+}

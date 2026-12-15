@@ -4,7 +4,7 @@ import { Wordmark } from "~/components/Logo";
 import { ProfileForm } from "~/components/ProfileForm";
 import { getStore } from "~/lib/store";
 
-export async function clientLoader() {
+export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const store = getStore();
   // Al volver del link del mail, Supabase tarda un instante en guardar la sesión.
   let user = await store.getUser();
@@ -13,8 +13,16 @@ export async function clientLoader() {
     user = await store.getUser();
   }
   if (!user) return redirect("/entrar");
+  // Un jugador que venía de su link de vinculación vuelve ahí.
+  const next = localStorage.getItem("rombo.next");
+  if (next) {
+    localStorage.removeItem("rombo.next");
+    return redirect(next);
+  }
   const profile = await store.getProfile();
   if (profile) return redirect("/app");
+  // Si ya es jugador vinculado, va a su plan (salvo que quiera armar un perfil de entrenador).
+  if (store.mode === "supabase" && !new URL(request.url).searchParams.has("entrenador") && (await store.athleteHome()).length) return redirect("/jugador");
   return { email: user.email };
 }
 

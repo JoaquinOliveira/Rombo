@@ -136,9 +136,34 @@ export interface Player {
   position: string;
   notes: string;
   groupIds: string[];
+  /** Código que el jugador usa para vincularse con su entrenador. */
+  inviteCode: string;
+  /** Cuenta del jugador, si ya se vinculó. */
+  linkedUserId: string | null;
   createdAt: string;
   updatedAt: string;
 }
+
+/** Lo que el jugador registra después de entrenar. */
+export interface WorkoutLog {
+  id: string;
+  /** El entrenador dueño del jugador. */
+  ownerId: string;
+  sessionId: string;
+  playerId: string;
+  date: string;
+  done: boolean;
+  /** Esfuerzo percibido, de 1 a 10. */
+  rpe: number | null;
+  minutes: number | null;
+  notes: string;
+  /** Carga real por ejercicio de gimnasio (clave: uid del ítem de la rutina). */
+  loads: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PlanKey = "free" | "coach" | "club";
 
 export interface Profile {
   id: string;
@@ -148,6 +173,7 @@ export interface Profile {
   bio: string;
   categories: string[];
   avatarUrl: string | null;
+  plan: PlanKey;
   createdAt: string;
   updatedAt: string;
 }

@@ -79,11 +79,11 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           </div>
           <span className="text-2xl" aria-hidden="true">→</span>
         </Link>
-        <Link to="/app/grupos" className="card flex items-center justify-between gap-4 hover:ring-2 hover:ring-sand">
+        <Link to="/app/estadisticas" className="card flex items-center justify-between gap-4 hover:ring-2 hover:ring-sand">
           <div>
-            <p className="eyebrow">Plantel</p>
-            <p className="mt-1 font-display text-xl font-bold">Grupos y jugadores</p>
-            <p className="text-sm text-soft">Asigná entrenamientos a un grupo o a un jugador.</p>
+            <p className="eyebrow">Seguimiento</p>
+            <p className="mt-1 font-display text-xl font-bold">Estadísticas del plantel</p>
+            <p className="text-sm text-soft">Quién cumple, cómo viene la carga y qué te comentan.</p>
           </div>
           <span className="text-2xl" aria-hidden="true">→</span>
         </Link>

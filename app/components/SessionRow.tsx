@@ -24,7 +24,4 @@ export function SessionRow({ s, groups, players }: { s: TrainingSession; groups:
   );
 }
 
-/** Entrenamientos que le llegan a un jugador: los suyos y los de sus grupos. */
-export function sessionsFor(player: Player, sessions: TrainingSession[]) {
-  return sessions.filter((s) => s.playerIds.includes(player.id) || s.groupIds.some((g) => player.groupIds.includes(g)));
-}
+export { sessionsFor } from "~/lib/stats";
