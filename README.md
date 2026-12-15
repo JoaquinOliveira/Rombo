@@ -39,3 +39,13 @@ app/
   routes/       Pantallas: inicio, login, perfil, ejercicios, sesiones
 supabase/migrations/  Esquema de la base de datos con seguridad por filas
 ```
+
+
+## Base de datos (Supabase)
+
+La app ya está conectada al proyecto `rombo` (São Paulo). Los datos de conexión están en `.env.production`; son públicos, la seguridad la dan las reglas de la base.
+
+- Las migraciones están en `supabase/migrations/`. `supabase/setup.sql` las junta todas para crear la base desde cero.
+- Ingreso: por **mail** (link mágico) ya funciona.
+- **Google**: falta crear la credencial. En Google Cloud Console → APIs y servicios → Credenciales → ID de cliente OAuth (aplicación web), con la URL de redirección `https://ofbtcwxnqungpboqvkja.supabase.co/auth/v1/callback`. Después, en Supabase → Authentication → Sign In / Providers → Google, pegar el Client ID y el Secret, y poner `VITE_GOOGLE_LOGIN=1` en `.env.production`.
+- Cuando la app esté publicada, cargar su dirección en Supabase → Authentication → URL Configuration (Site URL y Redirect URLs), para que el link del mail lleve ahí.

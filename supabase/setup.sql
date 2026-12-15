@@ -356,3 +356,14 @@ create policy "registros: el jugador carga los suyos" on public.workout_logs for
 create policy "registros: el jugador edita los suyos" on public.workout_logs for update to authenticated
   using (player_id in (select public.my_player_ids()))
   with check (player_id in (select public.my_player_ids()) and session_id in (select public.my_session_ids()));
+
+-- ===== 20261218000000_cerrar_funciones.sql =====
+-- Funciones que solo usan los triggers: nadie las puede llamar desde la API.
+revoke execute on function public.fill_log_owner() from public, anon, authenticated;
+revoke execute on function public.forget_group() from public, anon, authenticated;
+revoke execute on function public.forget_player() from public, anon, authenticated;
+revoke execute on function public.protect_plan() from public, anon, authenticated;
+revoke execute on function public.protect_link() from public, anon, authenticated;
+revoke execute on function public.touch_updated_at() from public, anon, authenticated;
+revoke execute on function public.renew_invite_code(uuid) from public, anon;
+grant execute on function public.renew_invite_code(uuid) to authenticated;
