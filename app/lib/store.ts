@@ -77,9 +77,8 @@ export interface Store {
   listGymExercises(): Promise<GymExercise[]>;
   saveGymExercise(e: GymExerciseInput): Promise<GymExercise>;
   deleteGymExercise(id: string): Promise<void>;
-  /** Lado jugador, sin cuenta: lo que ve con su link. null si el link no existe. */
+  /** Lado jugador, sin cuenta y solo lectura: lo que ve con su link. null si el link no existe. */
   playerPortal(token: string): Promise<Portal | null>;
-  playerSaveLog(token: string, l: LogInput): Promise<void>;
 }
 
 const baseById = new Map(BASE_EXERCISES.map((e) => [e.id, e]));
@@ -313,6 +312,8 @@ const demoStore: Store = {
     const d = readDemo();
     const player = d.players.find((p) => p.accessToken === token);
     if (!player) return null;
+    d.players = d.players.map((p) => (p.id === player.id ? { ...p, lastSeenAt: nowIso() } : p));
+    writeDemo(d);
     const sessions = d.sessions.filter((s) => s.playerIds.includes(player.id) || s.groupIds.some((g) => player.groupIds.includes(g)));
     const exIds = new Set(sessions.flatMap((s) => s.items.map((i) => i.exerciseId)));
     const gymIds = new Set(sessions.flatMap((s) => s.gym.map((i) => i.exerciseId)));
@@ -329,21 +330,14 @@ const demoStore: Store = {
       notices: d.notices.filter((n) => n.createdAt > monthAgo && (!n.groupIds.length || n.groupIds.some((g) => player.groupIds.includes(g)))).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     };
   },
-  async playerSaveLog(token, l) {
-    const d = readDemo();
-    const player = d.players.find((p) => p.accessToken === token);
-    if (!player) throw new Error("Link inválido. Pedile uno nuevo a tu entrenador.");
-    demoPutLog(d, { ...l, playerId: player.id }, "player");
-    d.players = d.players.map((p) => (p.id === player.id ? { ...p, lastSeenAt: nowIso() } : p));
-    writeDemo(d);
-  },
 };
 
 /** Un registro por jugador y entrenamiento. */
 function demoPutLog(d: DemoData, l: LogInput, source: WorkoutLog["source"]) {
   const now = nowIso();
   const prev = d.logs.find((x) => (l.id ? x.id === l.id : x.sessionId === l.sessionId && x.playerId === l.playerId));
-  const saved: WorkoutLog = { ...l, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", source, createdAt: prev?.createdAt ?? now, updatedAt: now };
+  // Si el entrenador edita un registro del jugador, sigue siendo del jugador.
+  const saved: WorkoutLog = { ...l, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", source: source === "coach" && prev ? prev.source : source, createdAt: prev?.createdAt ?? now, updatedAt: now };
   d.logs = [saved, ...d.logs.filter((x) => x.id !== saved.id)];
   writeDemo(d);
   return saved;
@@ -687,20 +681,6 @@ const supabaseStore: Store = {
       gymExercises: (r.gym_exercises ?? []).map(toGym),
       notices: (r.notices ?? []).map(toNotice),
     };
-  },
-  async playerSaveLog(token, l) {
-    check(
-      await getSupabase().rpc("player_save_log", {
-        p_token: token,
-        p_session: l.sessionId,
-        p_done: l.done,
-        p_rpe: l.rpe,
-        p_minutes: l.minutes,
-        p_notes: l.notes,
-        p_loads: l.loads,
-        p_date: l.date,
-      }),
-    );
   },
 };
 

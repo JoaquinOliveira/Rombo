@@ -48,7 +48,7 @@ export default function Plans({ loaderData }: Route.ComponentProps) {
         </p>
         <Usage label="Equipos" used={groups} cap={current.groups} />
         <Usage label="Jugadores" used={players} cap={current.players} />
-        <p className="text-sm text-soft">Pagás por los equipos y jugadores que manejás. Que tus jugadores abran su link y registren lo que hacen es libre en todos los planes.</p>
+        <p className="text-sm text-soft">Pagás por los equipos y jugadores que manejás. Que tus jugadores vean su plan y su progreso en su link es libre en todos los planes.</p>
       </section>
       <section className="grid gap-4 md:grid-cols-3">
         {PLAN_KEYS.map((k) => {

@@ -4,8 +4,8 @@ App para entrenadores de fútbol, de cancha y de gimnasio:
 
 - Biblioteca de ejercicios de cancha (con pizarra para crear los propios) y de gimnasio (con editor para los propios).
 - Sesiones de cancha, gimnasio o las dos, con vista semanal, asignadas a grupos o jugadores sueltos.
-- **Link personal para cada jugador** (`/p/…`): sin cuenta ni descarga, ve su plan y los avisos y marca lo que hizo.
-- **Asistencia** en la cancha: quién vino y cuánto costó, para tener estadísticas aunque nadie abra su link.
+- **Link personal para cada jugador** (`/p/…`): sin cuenta ni descarga, ve su plan, los avisos, su historial y su progreso (solo lectura).
+- **Asistencia**: el entrenador confirma quién vino, cuánto costó y cuánto levantó cada uno. Es el único que registra.
 - Avisos a los grupos, estadísticas de cumplimiento y carga, y planes por cantidad de equipos y jugadores.
 
 ## Tecnología

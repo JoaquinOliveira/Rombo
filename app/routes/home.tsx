@@ -7,8 +7,8 @@ const hero = BASE_EXERCISES.find((e) => e.id === "base-tres2") ?? BASE_EXERCISES
 
 const FEATURES = [
   { t: "Cancha y gimnasio", d: "Tu pizarra para los ejercicios de campo y rutinas de fuerza y prevención. Todo lo que creás queda en tu biblioteca." },
-  { t: "Cada jugador, su link", d: "Sin descargar nada ni crear cuenta: abre su link, ve su plan, tus avisos y marca lo que hizo." },
-  { t: "Asistencia en 20 segundos", d: "Marcás quién vino y cuánto costó. Ves quién cumple y cómo viene la carga del plantel." },
+  { t: "Cada jugador, su link", d: "Sin descargar nada ni crear cuenta: abre su link, ve su plan, tus avisos y cómo progresa en cada ejercicio." },
+  { t: "Vos confirmás, ellos ven", d: "Marcás quién vino, cuánto costó y cuánto levantó cada uno. Queda en su historial y en las estadísticas." },
 ];
 
 export default function Home() {

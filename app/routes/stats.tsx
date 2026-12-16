@@ -56,7 +56,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
           <Link to="/app/grupos" className="font-semibold text-rust">
             Sumalos acá
           </Link>
-          , asignales entrenamientos y tomá asistencia o mandales su link para que registren lo que hacen.
+          , asignales entrenamientos y tomá asistencia: presencia, esfuerzo y pesos.
         </Empty>
       </div>
     );
@@ -87,7 +87,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
 
       {!logs.length && (
         <p className="rounded-2xl bg-gold/30 p-4">
-          Todavía no hay registros. Hay dos formas de que aparezcan: <b>tomá asistencia</b> desde cada sesión (en la cancha, 20 segundos), o mandale a cada jugador su <b>link personal</b> desde su ficha para que marque lo que hizo.
+          Todavía no hay registros. Aparecen cuando <b>tomás asistencia</b> desde cada sesión: quién vino, cuánto costó y, en el gimnasio, cuánto levantó cada uno. Tus jugadores lo ven en su link personal.
         </p>
       )}
 

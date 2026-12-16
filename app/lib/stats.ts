@@ -140,3 +140,38 @@ export const fmtWeek = (iso: string) => {
   const d = toDate(iso);
   return `${d.getDate()}/${d.getMonth() + 1}`;
 };
+
+/** Último peso que hizo un jugador en cada ejercicio de gimnasio (clave: id del ejercicio). */
+export function lastLoads(playerId: string, sessions: TrainingSession[], logs: WorkoutLog[], exceptSession?: string) {
+  const byId = new Map(sessions.map((s) => [s.id, s]));
+  const out = new Map<string, { load: string; date: string }>();
+  for (const l of logs) {
+    if (l.playerId !== playerId || !l.done || l.sessionId === exceptSession) continue;
+    const s = byId.get(l.sessionId);
+    if (!s) continue;
+    for (const it of s.gym) {
+      const load = (l.loads[it.uid] ?? "").trim();
+      if (!load) continue;
+      const prev = out.get(it.exerciseId);
+      if (!prev || prev.date < l.date) out.set(it.exerciseId, { load, date: l.date });
+    }
+  }
+  return out;
+}
+
+/** "60" → "60 kg". Lo que no es un número solo ("banda roja", "3 x 8") queda igual. */
+export const normalizeLoad = (v: string) => {
+  const t = v.trim().replace(/\s+/g, " ");
+  return /^\d+(?:[.,]\d+)?$/.test(t) ? `${t.replace(".", ",")} kg` : t;
+};
+
+/** Para mostrar el peso en un campo numérico: "60 kg" → "60". */
+export const loadInputValue = (v: string) => v.replace(/\s*kg\s*$/i, "");
+
+/** "Sentadilla 60 kg · Remo 20 kg": los pesos de un registro, en el orden de la rutina. */
+export function loadSummary(s: Pick<TrainingSession, "gym">, l: Pick<WorkoutLog, "loads">) {
+  return s.gym
+    .filter((it) => (l.loads[it.uid] ?? "").trim())
+    .map((it) => `${gymById.get(it.exerciseId)?.title ?? "Ejercicio"} ${l.loads[it.uid]!.trim()}`)
+    .join(" · ");
+}

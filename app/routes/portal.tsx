@@ -1,4 +1,3 @@
-import { useRevalidator } from "react-router";
 import type { Route } from "./+types/portal";
 import { AthleteHome } from "~/components/AthleteHome";
 import { Wordmark } from "~/components/Logo";
@@ -16,9 +15,8 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   return { portal };
 }
 
-export default function Portal({ loaderData, params }: Route.ComponentProps) {
+export default function Portal({ loaderData }: Route.ComponentProps) {
   const { portal } = loaderData;
-  const { revalidate } = useRevalidator();
   return (
     <div className="min-h-dvh">
       <header className="border-b border-sand bg-paper/90">
@@ -45,10 +43,6 @@ export default function Portal({ loaderData, params }: Route.ComponentProps) {
               logs={portal.logs}
               exercises={new Map<string, Exercise>([...portal.exercises, ...BASE_EXERCISES].map((e) => [e.id, e]))}
               notices={portal.notices}
-              onSave={async (l) => {
-                await getStore().playerSaveLog(params.token, l);
-                await revalidate();
-              }}
             />
             <p className="mt-6 rounded-2xl bg-paper-2 p-4 text-sm text-soft">
               Este link es solo tuyo: no lo compartas. Guardalo en la pantalla de inicio del celular (menú del navegador → “Agregar a pantalla de inicio”) para tenerlo a mano.

@@ -101,12 +101,16 @@ const ok = (cond, msg) => {
   await p.click("button:has-text('Lucas Díaz')");
   ok(await seen("text=Vinieron 2 de 3"), "marcar ausente descuenta");
   await p.click("fieldset >> button:has-text('7')");
+  // El profe carga lo que levantó cada uno.
+  await p.fill(`#kg-${juan.id}-${(await demo()).sessions[0].gym[0].uid}`, "20");
+  ok(!(await p.locator(`[id^="kg-${lucas.id}-"]`).count()), "al ausente no se le piden pesos");
   await shot("asistencia");
   await p.click("text=Guardar asistencia");
   await p.waitForURL(/estadisticas/);
   const d2 = await demo();
   ok(d2.logs.length === 3 && d2.logs.every((l) => l.source === "coach"), "asistencia guarda 3 registros del entrenador");
   ok(d2.logs.find((l) => l.playerId === lucas.id).done === false, "Lucas queda ausente");
+  ok(Object.values(d2.logs.find((l) => l.playerId === juan.id).loads)[0] === "20 kg", "el peso de Juan queda en su registro");
   ok(await seen("text=jugadores activos"), "estadísticas muestran jugadores activos");
   await shot("stats");
 
@@ -135,17 +139,20 @@ const ok = (cond, msg) => {
   await phone.waitForSelector("text=Hola, Juan");
   ok(await seen("text=Se suspende la práctica", phone), "el jugador ve el aviso");
   ok(await seen("text=Fuerza martes", phone), "el jugador ve su entrenamiento");
-  await phone.click("text=Editar registro");
-  await phone.click("fieldset >> button:has-text('8')");
-  await phone.click("text=Listo, lo hice");
-  await phone.waitForSelector("text=Hecho · 8/10");
+  ok(await seen("text=Presente · 7/10", phone), "el jugador ve su asistencia confirmada");
+  ok(await seen("text=Pesos: Nórdico con banda 20 kg", phone) || (await seen("text=Nórdico con banda 20 kg", phone)), "el jugador ve sus pesos");
+  ok(await seen("text=Tu progreso en el gimnasio", phone), "el jugador ve su progreso");
+  ok((await phone.getByText(/Editar registro|Registrar entrenamiento|Listo, lo hice/).count()) === 0, "el jugador no puede cargar nada");
   await shot("jugador", phone);
-  const juanLog = JSON.parse(await phone.evaluate(() => localStorage.getItem("rombo.demo.v1"))).logs.find((l) => l.playerId === juan.id);
-  ok(juanLog.source === "player" && juanLog.rpe === 8, "el registro del jugador queda como suyo");
+
+  // La ficha del jugador muestra los pesos.
+  await p.goto(`${U}/app/jugadores/${juan.id}`);
+  ok(await seen("text=Nórdico con banda 20 kg"), "la ficha muestra los pesos");
+  ok(await seen("h2:has-text('Progreso en el gimnasio')"), "la ficha muestra el progreso");
 
   // Cambiar el link deja sin acceso al anterior.
   await p.evaluate((data) => localStorage.setItem("rombo.demo.v1", data), await phone.evaluate(() => localStorage.getItem("rombo.demo.v1")));
-  await p.goto(`${U}/app/jugadores/${juan.id}`);
+  await p.reload();
   await p.waitForSelector("text=Su link personal");
   ok(await seen("text=Entró hoy"), "la ficha muestra que entró");
   await p.click("text=Cambiar link");

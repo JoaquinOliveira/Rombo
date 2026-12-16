@@ -10,7 +10,7 @@ export default function Privacy() {
       <ul>
         <li><b>Del entrenador:</b> mail, nombre, club, rol, categorías y una foto opcional.</li>
         <li><b>De los jugadores</b> (los carga el entrenador): nombre, posición, grupos y notas del entrenador.</li>
-        <li><b>Del entrenamiento:</b> asistencia, esfuerzo percibido (1 a 10), minutos, cargas del gimnasio y comentarios.</li>
+        <li><b>Del entrenamiento</b> (los carga el entrenador): asistencia, esfuerzo percibido (1 a 10), minutos, pesos del gimnasio y notas.</li>
       </ul>
       <h2>Datos de salud</h2>
       <p>El esfuerzo percibido, las cargas y los comentarios pueden considerarse datos sensibles. Por eso: solo los ven el entrenador y el propio jugador; nunca se venden ni se comparten con terceros; y las notas privadas del entrenador no se muestran en el link del jugador. Recomendamos no cargar diagnósticos médicos en las notas.</p>

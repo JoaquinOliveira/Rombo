@@ -1,33 +1,48 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/attendance";
-import { sessionMinutes } from "~/lib/stats";
+import { gymById } from "~/lib/gym";
+import { lastLoads, loadInputValue, normalizeLoad, sessionMinutes } from "~/lib/stats";
 import { getStore, type LogInput } from "~/lib/store";
 import { cx, formatDate, initials, todayLocal } from "~/lib/util";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const store = getStore();
-  const [session, players, groups, logs] = await Promise.all([store.getSession(params.id), store.listPlayers(), store.listGroups(), store.listLogs()]);
+  const [sessions, players, groups, logs] = await Promise.all([store.listSessions(), store.listPlayers(), store.listGroups(), store.listLogs()]);
+  const session = sessions.find((x) => x.id === params.id);
   if (!session) throw new Response("No encontrada", { status: 404 });
   const roster = players.filter((p) => session.playerIds.includes(p.id) || session.groupIds.some((g) => p.groupIds.includes(g)));
-  return { session, roster, groups, logs: logs.filter((l) => l.sessionId === session.id) };
+  // Lo último que levantó cada uno en cada ejercicio, como referencia.
+  const last = Object.fromEntries(roster.map((p) => [p.id, Object.fromEntries(lastLoads(p.id, sessions, logs, session.id))]));
+  return { session, roster, groups, logs: logs.filter((l) => l.sessionId === session.id), last };
 }
 
 /**
  * Asistencia en la cancha: el entrenador marca quién vino y cuánto costó (un número para todos).
- * Así hay estadísticas aunque los jugadores nunca abran su link.
+ * El entrenador es el único que confirma: presencia, esfuerzo y pesos. El jugador lo ve en su link.
  */
 export default function Attendance({ loaderData }: Route.ComponentProps) {
-  const { session: s, roster, groups, logs } = loaderData;
+  const { session: s, roster, groups, logs, last } = loaderData;
   const navigate = useNavigate();
   const byPlayer = new Map(logs.map((l) => [l.playerId, l]));
-  // Lo que cargó el propio jugador no se pisa.
-  const own = (id: string) => byPlayer.get(id)?.source === "player";
   const [present, setPresent] = useState<Record<string, boolean>>(() => Object.fromEntries(roster.map((p) => [p.id, byPlayer.get(p.id)?.done ?? true])));
-  const first = logs.find((l) => l.source === "coach" && l.done);
+  const first = logs.find((l) => l.done);
   const [rpe, setRpe] = useState<number>(first?.rpe ?? 6);
   const [minutes, setMinutes] = useState<number>(first?.minutes ?? (sessionMinutes(s) || 90));
   const [date, setDate] = useState<string>(first?.date ?? (s.date && s.date <= todayLocal() ? s.date : todayLocal()));
+  // Pesos por jugador y por ejercicio de la rutina (clave: uid del ítem).
+  const [loads, setLoads] = useState<Record<string, Record<string, string>>>(() =>
+    Object.fromEntries(roster.map((p) => [p.id, Object.fromEntries(Object.entries(byPlayer.get(p.id)?.loads ?? {}).map(([k, v]) => [k, loadInputValue(v)]))])),
+  );
+  const setLoad = (pid: string, uid: string, v: string) => setLoads((x) => ({ ...x, [pid]: { ...x[pid], [uid]: v } }));
+  const repeatLast = (pid: string) => {
+    const next: Record<string, string> = { ...loads[pid] };
+    for (const it of s.gym) {
+      const l = last[pid]?.[it.exerciseId];
+      if (l && !next[it.uid]) next[it.uid] = loadInputValue(l.load);
+    }
+    setLoads((x) => ({ ...x, [pid]: next }));
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const count = roster.filter((p) => present[p.id]).length;
@@ -37,12 +52,16 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
     setBusy(true);
     setError(null);
     try {
-      const list: LogInput[] = roster
-        .filter((p) => !own(p.id))
-        .map((p) => {
+      const cleanLoads = (pid: string) =>
+        Object.fromEntries(
+          Object.entries(loads[pid] ?? {})
+            .map(([k, v]) => [k, normalizeLoad(v)] as const)
+            .filter(([, v]) => v),
+        );
+      const list: LogInput[] = roster.map((p) => {
           const prev = byPlayer.get(p.id);
           const here = !!present[p.id];
-          return { id: prev?.id, sessionId: s.id, playerId: p.id, date, done: here, rpe: here ? rpe : null, minutes: here ? minutes : null, notes: prev?.notes ?? "", loads: prev?.loads ?? {} };
+          return { id: prev?.id, sessionId: s.id, playerId: p.id, date, done: here, rpe: here ? rpe : null, minutes: here ? minutes : null, notes: prev?.notes ?? "", loads: here ? cleanLoads(p.id) : {} };
         });
       await getStore().saveLogs(list);
       navigate("/app/estadisticas");
@@ -89,24 +108,22 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
             </div>
             <ul className="grid gap-2 sm:grid-cols-2">
               {roster.map((p) => {
-                const mine = own(p.id);
                 const on = !!present[p.id];
                 const g = p.groupIds.map((x) => gName.get(x)).find(Boolean);
                 return (
                   <li key={p.id}>
                     <button
                       type="button"
-                      disabled={mine}
                       aria-pressed={on}
                       onClick={() => setPresent({ ...present, [p.id]: !on })}
-                      className={cx("flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left", on ? "border-pitch bg-pitch/10" : "border-sand bg-white opacity-70", mine && "cursor-default")}
+                      className={cx("flex w-full items-center gap-3 rounded-xl border-2 p-3 text-left", on ? "border-pitch bg-pitch/10" : "border-sand bg-white opacity-70")}
                     >
                       <span className={cx("grid size-10 flex-none place-items-center rounded-full font-display font-bold", on ? "bg-pitch text-paper" : "bg-paper-2 text-soft")}>{on ? "✓" : initials(p.name)}</span>
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{p.name}</span>
                         <span className="block truncate text-xs text-soft">
-                          {mine ? `Lo registró él · ${byPlayer.get(p.id)!.done ? `${byPlayer.get(p.id)!.rpe ?? "–"}/10` : "no lo hizo"}` : on ? "Presente" : "Ausente"}
-                          {g && !mine ? ` · ${g.name}` : ""}
+                          {on ? "Presente" : "Ausente"}
+                          {g ? ` · ${g.name}` : ""}
                         </span>
                       </span>
                     </button>
@@ -139,6 +156,63 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
               </label>
             </div>
           </section>
+
+          {s.gym.length > 0 && (
+            <section className="card flex flex-col gap-4">
+              <div>
+                <h2 className="text-xl font-bold">Pesos del gimnasio</h2>
+                <p className="text-sm text-soft">Lo que levantó cada uno. Queda en su registro y en su progreso. En gris, lo que hizo la vez anterior.</p>
+              </div>
+              <ul className="flex flex-col gap-4">
+                {roster
+                  .filter((p) => present[p.id])
+                  .map((p) => {
+                    const hasLast = s.gym.some((it) => last[p.id]?.[it.exerciseId]);
+                    return (
+                      <li key={p.id} className="rounded-xl bg-paper p-3">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <p className="font-semibold">{p.name}</p>
+                          {hasLast && (
+                            <button type="button" className="text-sm font-semibold text-rust" onClick={() => repeatLast(p.id)}>
+                              Igual que la vez pasada
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {s.gym.map((it) => {
+                            const e = gymById.get(it.exerciseId);
+                            const prev = last[p.id]?.[it.exerciseId];
+                            return (
+                              <label key={it.uid} className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-center gap-2 text-sm">
+                                <span className="min-w-0">
+                                  <span className="block truncate font-medium">{e?.title ?? "Ejercicio"}</span>
+                                  <span className="block text-xs text-soft">
+                                    {it.sets} x {it.reps}
+                                    {prev ? ` · antes ${prev.load}` : ""}
+                                  </span>
+                                </span>
+                                <span className="relative">
+                                  <input
+                                    className="field pr-8 text-right"
+                                    id={`kg-${p.id}-${it.uid}`}
+                                    inputMode="decimal"
+                                    aria-label={`Peso de ${p.name} en ${e?.title ?? "el ejercicio"}`}
+                                    value={loads[p.id]?.[it.uid] ?? ""}
+                                    placeholder={prev ? loadInputValue(prev.load) : "–"}
+                                    onChange={(ev) => setLoad(p.id, it.uid, ev.target.value)}
+                                  />
+                                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-mute">kg</span>
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </section>
+          )}
 
           {error && (
             <p className="text-sm font-medium text-rival" role="alert">

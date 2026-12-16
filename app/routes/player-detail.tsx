@@ -4,7 +4,7 @@ import type { Route } from "./+types/player-detail";
 import { AlertList, Meter, Spark, Stat, WeekBars } from "~/components/Charts";
 import { SessionRow } from "~/components/SessionRow";
 import { PlayerForm } from "~/components/TeamForms";
-import { gymProgress, playerAlerts, playerStats, sessionsFor } from "~/lib/stats";
+import { gymProgress, loadSummary, playerAlerts, playerStats, sessionsFor } from "~/lib/stats";
 import { getStore } from "~/lib/store";
 import { formatDate, initials, todayLocal } from "~/lib/util";
 
@@ -36,7 +36,7 @@ function LinkCard({ player, onChange }: { player: Route.ComponentProps["loaderDa
         <h2 className="text-xl font-bold">Su link personal</h2>
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${player.lastSeenAt ? "bg-pitch text-paper" : "bg-paper-2 text-soft"}`}>{player.lastSeenAt ? `Entró ${ago(player.lastSeenAt)}` : "Todavía no entró"}</span>
       </div>
-      <p className="text-sm text-soft">Lo abre en el celular, sin crear cuenta, y ve su plan, tus avisos y registra lo que hizo. Si es menor, mandáselo a la familia.</p>
+      <p className="text-sm text-soft">Lo abre en el celular, sin crear cuenta, y ve su plan, tus avisos, su historial y su progreso. Solo mira: lo que queda registrado lo confirmás vos en la asistencia. Si es menor, mandáselo a la familia.</p>
       <div className="flex flex-wrap gap-2">
         <a className="btn-accent" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
           Mandar por WhatsApp
@@ -202,7 +202,7 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
 
       <section>
         <h2 className="mb-1 text-2xl font-bold">Su plan</h2>
-        <p className="mb-3 text-sm text-soft">Lo que le asignaste a él y a sus grupos, con lo que registró.</p>
+        <p className="mb-3 text-sm text-soft">Lo que le asignaste a él y a sus grupos, con lo que confirmaste en la asistencia.</p>
         {sessions.length ? (
           <ul className="grid gap-3 md:grid-cols-2">
             {sessions.map((s) => {
@@ -214,6 +214,11 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
                     <p className="px-2 text-sm text-soft">
                       {l.done ? `✓ ${l.source === "coach" ? "Presente" : "Hecho"} ${formatDate(l.date)}${l.rpe ? ` · esfuerzo ${l.rpe}/10` : ""}${l.minutes ? ` · ${l.minutes} min` : ""}` : l.source === "coach" ? "✗ Ausente" : "✗ No lo pudo hacer"}
                       {l.notes && ` · “${l.notes}”`}
+                    </p>
+                  )}
+                  {l && loadSummary(s, l) && (
+                    <p className="px-2 text-sm">
+                      <span className="text-soft">Pesos:</span> {loadSummary(s, l)}
                     </p>
                   )}
                 </li>

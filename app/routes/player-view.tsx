@@ -1,4 +1,4 @@
-import { Link, useRevalidator } from "react-router";
+import { Link } from "react-router";
 import type { Route } from "./+types/player-view";
 import { useAppData } from "./app-layout";
 import { AthleteHome } from "~/components/AthleteHome";
@@ -16,16 +16,15 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   return { player, sessions, logs, notices, exercises: new Map<string, Exercise>([...mine, ...BASE_EXERCISES].map((e) => [e.id, e])) };
 }
 
-/** El entrenador ve exactamente lo que ve el jugador. Lo que registre acá queda cargado a nombre del jugador. */
+/** El entrenador ve exactamente lo que ve el jugador. Es solo lectura, igual que para él. */
 export default function PlayerView({ loaderData }: Route.ComponentProps) {
   const { player, sessions, logs, exercises, notices } = loaderData;
   const { profile } = useAppData();
-  const { revalidate } = useRevalidator();
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-sand p-3">
         <p className="text-sm">
-          <b>Así ve {player.name} su link.</b> Si registrás algo acá, queda cargado por vos a su nombre.
+          <b>Así ve {player.name} su link.</b> Lo que confirmás en la asistencia (presencia, esfuerzo y pesos) le aparece acá.
         </p>
         <Link to={`/app/jugadores/${player.id}`} className="btn-ghost">
           Volver a su ficha
@@ -39,10 +38,6 @@ export default function PlayerView({ loaderData }: Route.ComponentProps) {
           logs={logs}
           exercises={exercises}
           notices={notices}
-          onSave={async (l) => {
-            await getStore().saveLog(l);
-            await revalidate();
-          }}
         />
       </div>
     </div>

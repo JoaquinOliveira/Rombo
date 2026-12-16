@@ -2,7 +2,7 @@ import type { PlanKey } from "./types";
 
 /**
  * Paga el entrenador, según cuántos equipos y jugadores maneja.
- * Que los jugadores abran su link y registren es libre en todos los planes.
+ * Que los jugadores vean su link es libre en todos los planes.
  */
 export const PLANS: Record<PlanKey, { name: string; price: string; groups: number | null; players: number | null; who: string; features: string[] }> = {
   free: {
