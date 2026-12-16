@@ -1,6 +1,7 @@
 import type { Route } from "./+types/portal";
 import { AthleteHome } from "~/components/AthleteHome";
-import { Wordmark } from "~/components/Logo";
+import { ClubMark, Wordmark } from "~/components/Logo";
+import { brandVars } from "~/lib/brand";
 import { BASE_EXERCISES } from "~/lib/base-exercises";
 import { registerGymExercises } from "~/lib/gym";
 import { getStore } from "~/lib/store";
@@ -18,10 +19,10 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 export default function Portal({ loaderData }: Route.ComponentProps) {
   const { portal } = loaderData;
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh" style={brandVars(portal?.brand?.color) as React.CSSProperties}>
       <header className="border-b border-sand bg-paper/90">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
-          <Wordmark />
+          {portal?.brand && (portal.brand.logo || portal.brand.color) ? <ClubMark name={portal.club} logo={portal.brand.logo} /> : <Wordmark />}
           {portal && (
             <div className="flex flex-wrap justify-end gap-1">
               {portal.groups.map((g) => (

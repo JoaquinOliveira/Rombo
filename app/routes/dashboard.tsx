@@ -52,7 +52,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex flex-col gap-8">
       <section className="overflow-hidden rounded-3xl bg-ink p-6 text-paper md:p-10">
-        <p className="eyebrow text-orange">{club?.name || profile.club || profile.role}</p>
+        <p className="eyebrow text-[var(--color-accent-light,var(--color-orange))]">{club?.name || profile.club || profile.role}</p>
         <h1 className="mt-3 text-4xl font-bold md:text-6xl">Hola, {first}.</h1>
         <p className="mt-3 max-w-xl text-lg text-paper/80">¿Qué entrenamos hoy?</p>
         <div className="mt-6 flex flex-wrap gap-3">

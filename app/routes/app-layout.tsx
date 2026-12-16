@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, redirect, useLocation, useRevalidator, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/app-layout";
 import { Avatar } from "~/components/bits";
-import { Wordmark } from "~/components/Logo";
+import { ClubMark, Wordmark } from "~/components/Logo";
+import { brandVars } from "~/lib/brand";
 import { ensureGym, flushOutbox, getStore, pendingUploads, type Club } from "~/lib/store";
 import type { AppUser, Profile } from "~/lib/types";
 import { getScope, setScope, type Scope } from "~/lib/scope";
@@ -94,14 +95,14 @@ function ScopeToggle({ club }: { club: string }) {
     void revalidate();
   };
   return (
-    <div className="ml-auto flex rounded-full bg-paper-2 p-0.5 text-sm font-semibold" role="group" aria-label={`Qué ver de ${club}`}>
+    <div className="ml-auto flex flex-none rounded-full bg-paper-2 p-0.5 text-sm font-semibold" role="group" aria-label={`Qué ver de ${club}`}>
       {(
         [
           ["mine", "Míos"],
           ["club", "Club"],
         ] as const
       ).map(([k, l]) => (
-        <button key={k} aria-pressed={scope === k} title={k === "club" ? `Todo ${club}` : "Mis jugadores y sesiones"} onClick={() => pick(k)} className={cx("rounded-full px-3 py-1.5", scope === k ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
+        <button key={k} aria-pressed={scope === k} title={k === "club" ? `Todo ${club}` : "Mis jugadores y sesiones"} onClick={() => pick(k)} className={cx("rounded-full px-2.5 py-1.5 sm:px-3", scope === k ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
           {l}
         </button>
       ))}
@@ -110,19 +111,20 @@ function ScopeToggle({ club }: { club: string }) {
 }
 
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
-  const { profile, mode } = loaderData;
+  const { profile, mode, club } = loaderData;
+  const branded = !!club && (!!club.logo || !!club.color);
   const { pathname } = useLocation();
   const active = (n: (typeof NAV)[number], isActive: boolean) => isActive || (!!n.also && pathname.startsWith(n.also));
   return (
-    <div className="min-h-dvh pb-24 md:pb-0 print:pb-0">
+    <div className="min-h-dvh pb-24 md:pb-0 print:pb-0" style={brandVars(club?.color) as React.CSSProperties}>
       {mode === "demo" && (
         <div className="bg-gold px-4 py-1.5 text-center text-sm font-medium text-ink print:hidden">Modo demo: lo que armes se guarda solo en este navegador.</div>
       )}
       {mode === "supabase" && <ConnectionBar />}
       <header className="sticky top-0 z-20 border-b border-sand bg-paper/90 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-          <NavLink to="/app" aria-label="Inicio">
-            <Wordmark />
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:gap-6">
+          <NavLink to="/app" aria-label="Inicio" className="min-w-0">
+            {branded ? <ClubMark name={club!.name} logo={club!.logo} /> : <Wordmark />}
           </NavLink>
           <nav className="ml-4 hidden gap-1 md:flex" aria-label="Principal">
             {NAV.filter((n) => n.to !== "/app/perfil").map((n) => (
@@ -132,9 +134,9 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
             ))}
           </nav>
           {loaderData.club && <ScopeToggle club={loaderData.club.name} />}
-          <NavLink to="/app/perfil" className={cx("flex items-center gap-3 rounded-full p-1 pr-3 hover:bg-white", !loaderData.club && "ml-auto")} aria-label="Mi perfil">
+          <NavLink to="/app/perfil" className={cx("flex flex-none items-center gap-3 rounded-full p-1 hover:bg-white lg:pr-3", !loaderData.club && "ml-auto")} aria-label="Mi perfil">
             <Avatar profile={profile} size="size-9 text-sm" />
-            <span className="hidden text-sm font-semibold sm:inline">{profile.fullName}</span>
+            <span className="hidden text-sm font-semibold lg:inline">{profile.fullName}</span>
           </NavLink>
         </div>
       </header>

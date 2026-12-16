@@ -20,6 +20,8 @@ export interface Portal {
   player: Player;
   coachName: string;
   club: string;
+  /** Estética del club (color y escudo), si el entrenador está en uno. */
+  brand?: { color: string; logo: string } | null;
   groups: { id: string; name: string; color: string }[];
   sessions: TrainingSession[];
   logs: WorkoutLog[];
@@ -61,6 +63,8 @@ export interface Club {
   id: string;
   name: string;
   inviteCode: string;
+  color: string;
+  logo: string;
   role: "admin" | "coach";
   members: ClubMember[];
 }
@@ -117,7 +121,7 @@ export interface Store {
   leaveClub(): Promise<void>;
   removeClubMember(userId: string): Promise<void>;
   renewClubCode(): Promise<void>;
-  renameClub(name: string): Promise<void>;
+  updateClub(c: { name: string; color: string; logo: string }): Promise<void>;
 }
 
 const baseById = new Map(BASE_EXERCISES.map((e) => [e.id, e]));
@@ -183,7 +187,7 @@ const demoStore: Store = {
   async renewClubCode() {
     throw new Error(NO_CLUB);
   },
-  async renameClub() {
+  async updateClub() {
     throw new Error(NO_CLUB);
   },
   async getUser() {
@@ -702,6 +706,8 @@ const supabaseStore: Store = {
       id: r.id,
       name: r.name,
       inviteCode: r.invite_code,
+      color: r.color ?? "",
+      logo: r.logo ?? "",
       role: r.role,
       members: (r.members ?? []).map((m: Row) => ({ userId: m.user_id, fullName: m.full_name || "Entrenador", avatarUrl: m.avatar_url ?? null, role: m.role, joinedAt: m.joined_at })),
     };
@@ -725,8 +731,8 @@ const supabaseStore: Store = {
   async renewClubCode() {
     check(await getSupabase().rpc("renew_club_code"));
   },
-  async renameClub(name) {
-    check(await getSupabase().rpc("rename_club", { p_name: name }));
+  async updateClub(c) {
+    check(await getSupabase().rpc("update_club", { p_name: c.name, p_color: c.color, p_logo: c.logo }));
   },
   async signOut() {
     clubChanged();
@@ -964,6 +970,7 @@ const supabaseStore: Store = {
       player,
       coachName: r.coach?.full_name || "Tu entrenador",
       club: r.coach?.club ?? "",
+      brand: r.brand ? { color: r.brand.color ?? "", logo: r.brand.logo ?? "" } : null,
       groups: r.groups ?? [],
       // La base ya manda solo lo asignado a este jugador.
       sessions: (r.sessions ?? []).map((x: Row) => ({ ...toSession(x), playerIds: [player.id] })),

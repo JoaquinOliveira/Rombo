@@ -48,7 +48,7 @@
   @apply btn bg-ink text-paper hover:bg-ink-2;
 }
 @utility btn-accent {
-  @apply btn bg-orange text-ink hover:brightness-105;
+  @apply btn bg-orange text-[var(--color-on-accent,var(--color-ink))] hover:brightness-105;
 }
 @utility btn-ghost {
   @apply btn border border-sand bg-white/60 text-ink hover:border-soft;

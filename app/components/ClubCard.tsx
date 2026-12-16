@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useRevalidator } from "react-router";
 import { Avatar } from "./bits";
+import { shrinkLogo } from "~/lib/brand";
 import { getStore, type Club } from "~/lib/store";
 
 export const PENDING_CLUB = "rombo.club.invite";
@@ -106,33 +107,17 @@ export function ClubCard({ club, me, mode, suggested }: { club: Club | null; me:
       <div>
         <p className="eyebrow mb-1">Club o lugar de entrenamiento</p>
         {renaming ? (
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void run(async () => {
-                await getStore().renameClub(name);
-                setRenaming(false);
-              });
-            }}
-          >
-            <input className="field" id="club-rename" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus />
-            <button className="btn-primary" disabled={busy || !name.trim()}>
-              Guardar
-            </button>
-          </form>
+          <BrandForm club={club} busy={busy} onCancel={() => setRenaming(false)} onSave={(c) => run(async () => {
+            await getStore().updateClub(c);
+            setRenaming(false);
+          }, "Listo. La app ya se ve con la estética del club.")} />
         ) : (
           <div className="flex flex-wrap items-center gap-3">
+            {club.logo && <img src={club.logo} alt="" className="size-12 rounded-xl bg-white object-contain p-1 ring-1 ring-sand" />}
             <h2 className="text-2xl font-bold">{club.name}</h2>
             {admin && (
-              <button
-                className="text-sm font-semibold text-rust"
-                onClick={() => {
-                  setName(club.name);
-                  setRenaming(true);
-                }}
-              >
-                Cambiar nombre
+              <button className="text-sm font-semibold text-rust" onClick={() => setRenaming(true)}>
+                Nombre, color y escudo
               </button>
             )}
           </div>
@@ -204,5 +189,85 @@ export function ClubCard({ club, me, mode, suggested }: { club: Club | null; me:
         Salir del club
       </button>
     </section>
+  );
+}
+
+const PRESETS = ["#FF5A1F", "#2F6FDB", "#1F6B45", "#E0322B", "#7B3FE4", "#FFD23F", "#121A2B"];
+
+/** Nombre, color y escudo del club: la app y el link de los jugadores se ven con eso. */
+function BrandForm({ club, busy, onSave, onCancel }: { club: Club; busy: boolean; onSave: (c: { name: string; color: string; logo: string }) => void; onCancel: () => void }) {
+  const [name, setName] = useState(club.name);
+  const [color, setColor] = useState(club.color);
+  const [logo, setLogo] = useState(club.logo);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <form
+      className="mt-2 flex flex-col gap-4 rounded-xl bg-paper p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({ name: name.trim(), color, logo });
+      }}
+    >
+      <label>
+        <span className="label">Nombre</span>
+        <input className="field" id="club-rename" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <div>
+        <p className="label">Color del club</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="chip" aria-pressed={!color} onClick={() => setColor("")}>
+            El de Rombo
+          </button>
+          {PRESETS.map((c) => (
+            <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={color.toUpperCase() === c} onClick={() => setColor(c)} className={`size-9 rounded-full ring-offset-2 ring-offset-paper ${color.toUpperCase() === c ? "ring-2 ring-ink" : "ring-1 ring-sand"}`} style={{ background: c }} />
+          ))}
+          <label className="flex items-center gap-2 text-sm text-soft">
+            Otro
+            <input type="color" id="club-color" className="h-9 w-12 cursor-pointer rounded-lg border border-sand bg-white" value={color || "#FF5A1F"} onChange={(e) => setColor(e.target.value.toUpperCase())} />
+          </label>
+        </div>
+      </div>
+      <div>
+        <p className="label">Escudo o logo</p>
+        <div className="flex items-center gap-3">
+          <span className="grid size-16 flex-none place-items-center overflow-hidden rounded-xl bg-white ring-1 ring-sand">
+            {logo ? <img src={logo} alt="Escudo del club" className="size-full object-contain p-1" /> : <span className="text-xs text-mute">Sin escudo</span>}
+          </span>
+          <label className="btn-ghost cursor-pointer">
+            {logo ? "Cambiar" : "Subir imagen"}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              className="sr-only"
+              id="club-logo"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                setErr(null);
+                try {
+                  setLogo(await shrinkLogo(f));
+                } catch (x) {
+                  setErr(x instanceof Error ? x.message : "No se pudo usar esa imagen.");
+                }
+              }}
+            />
+          </label>
+          {logo && (
+            <button type="button" className="text-sm font-semibold text-rival" onClick={() => setLogo("")}>
+              Sacar
+            </button>
+          )}
+        </div>
+        {err && <p className="mt-1 text-sm font-medium text-rival">{err}</p>}
+      </div>
+      <div className="flex gap-2">
+        <button className="btn-primary" disabled={busy || !name.trim()}>
+          Guardar
+        </button>
+        <button type="button" className="btn-ghost" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
+    </form>
   );
 }
