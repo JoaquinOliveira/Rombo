@@ -1,5 +1,6 @@
 import { useOwnerName } from "./app-layout";
 import { useState } from "react";
+import { BackLink } from "~/components/BackLink";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/attendance";
 import { gymById } from "~/lib/gym";
@@ -135,9 +136,7 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <div>
-        <Link to={sessionHref(s)} className="text-sm font-semibold text-soft hover:text-ink">
-          ← {match ? "Volver al partido" : "Volver a la sesión"}
-        </Link>
+        <BackLink to={sessionHref(s)}>{match ? "Volver al partido" : "Volver a la sesión"}</BackLink>
         <p className="eyebrow mt-3">
           {match ? "Convocados" : "Asistencia"}
           {by ? ` · sesión de ${by}` : ""}
@@ -149,7 +148,7 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
       {!roster.length ? (
         <p className="rounded-2xl bg-white p-4 text-soft">
           {match ? "Este partido" : "Esta sesión"} no está asignad{match ? "o" : "a"} a nadie.{" "}
-          <Link to={sessionHref(s)} className="font-semibold text-rust">
+          <Link viewTransition to={sessionHref(s)} className="font-semibold text-rust">
             Asignala a un grupo
           </Link>{" "}
           para tomar asistencia.

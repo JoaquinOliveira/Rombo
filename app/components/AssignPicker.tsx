@@ -21,7 +21,7 @@ export function AssignPicker({
     return (
       <p className="rounded-xl bg-paper p-3 text-sm text-soft">
         Todavía no cargaste grupos ni jugadores.{" "}
-        <Link to="/app/grupos" className="font-semibold text-rust">
+        <Link viewTransition to="/app/grupos" className="font-semibold text-rust">
           Crealos acá
         </Link>{" "}
         para asignarles entrenamientos.

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { BackLink } from "~/components/BackLink";
 import type { Route } from "./+types/gym-edit";
 import { BodyMap } from "~/components/BodyMap";
 import { GYM_CATEGORIES, GYM_CATEGORY_KEYS, gymById, isCustomGym, ZONE_KEYS, ZONES } from "~/lib/gym";
@@ -57,9 +58,7 @@ export default function GymEdit({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link to="/app/gimnasio" className="text-sm font-semibold text-soft hover:text-ink">
-          ← Biblioteca
-        </Link>
+        <BackLink to="/app/gimnasio">Biblioteca</BackLink>
         <h1 className="mt-3 text-4xl font-bold">{editing ? "Editar ejercicio" : "Nuevo ejercicio de gimnasio"}</h1>
       </div>
       <div className="grid gap-6 lg:grid-cols-[1fr_minmax(0,320px)]">
@@ -135,7 +134,7 @@ export default function GymEdit({ loaderData }: Route.ComponentProps) {
         <button className="btn-accent" disabled={busy} onClick={save}>
           {busy ? "Guardando…" : "Guardar ejercicio"}
         </button>
-        <Link to="/app/gimnasio" className="btn-ghost">
+        <Link viewTransition to="/app/gimnasio" className="btn-ghost">
           Cancelar
         </Link>
       </div>

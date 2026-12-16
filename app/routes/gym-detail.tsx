@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/gym-detail";
+import { BackLink } from "~/components/BackLink";
 import { BodyMap } from "~/components/BodyMap";
 import { GymTag } from "~/components/GymBits";
 import { gymById, isCustomGym, ZONES } from "~/lib/gym";
@@ -20,9 +21,7 @@ export default function GymDetail({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   return (
     <article>
-      <Link to="/app/gimnasio" className="text-sm font-semibold text-soft hover:text-ink">
-        ← Biblioteca
-      </Link>
+      <BackLink to="/app/gimnasio">Biblioteca</BackLink>
       <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
           <GymTag category={ex.category} />
@@ -36,15 +35,15 @@ export default function GymDetail({ loaderData }: Route.ComponentProps) {
         </div>
         <div className="flex flex-wrap gap-2">
           {custom ? (
-            <Link to={`/app/gimnasio/${ex.id}/editar`} className="btn-ghost">
+            <Link viewTransition to={`/app/gimnasio/${ex.id}/editar`} className="btn-ghost">
               Editar
             </Link>
           ) : (
-            <Link to={`/app/gimnasio/nuevo?desde=${ex.id}`} className="btn-ghost">
+            <Link viewTransition to={`/app/gimnasio/nuevo?desde=${ex.id}`} className="btn-ghost">
               Hacer mi versión
             </Link>
           )}
-          <Link to={`/app/sesiones/nueva?tipo=gimnasio&agregar=${ex.id}`} className="btn-accent">
+          <Link viewTransition to={`/app/sesiones/nueva?tipo=gimnasio&agregar=${ex.id}`} className="btn-accent">
             Usar en una rutina
           </Link>
         </div>

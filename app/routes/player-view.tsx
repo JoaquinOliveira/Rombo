@@ -26,7 +26,7 @@ export default function PlayerView({ loaderData }: Route.ComponentProps) {
         <p className="text-sm">
           <b>Así ve {player.name} su link.</b> Lo que confirmás en la asistencia (presencia, esfuerzo, pesos, minutos y goles) y sus tests le aparecen acá.
         </p>
-        <Link to={`/app/jugadores/${player.id}`} className="btn-ghost">
+        <Link viewTransition to={`/app/jugadores/${player.id}`} className="btn-ghost">
           Volver a su ficha
         </Link>
       </div>

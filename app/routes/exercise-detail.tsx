@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/exercise-detail";
+import { BackLink } from "~/components/BackLink";
 import { PhaseTag } from "~/components/bits";
 import { Pitch } from "~/components/Pitch";
 import { AGES } from "~/lib/catalog";
@@ -21,9 +22,7 @@ export default function ExerciseDetail({ loaderData }: Route.ComponentProps) {
 
   return (
     <article>
-      <Link to="/app/ejercicios" className="text-sm font-semibold text-soft hover:text-ink">
-        ← Biblioteca
-      </Link>
+      <BackLink to="/app/ejercicios">Biblioteca</BackLink>
       <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
           <PhaseTag phase={ex.phase} />
@@ -33,12 +32,12 @@ export default function ExerciseDetail({ loaderData }: Route.ComponentProps) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to={`/app/sesiones/nueva?agregar=${ex.id}`} className="btn-accent">
+          <Link viewTransition to={`/app/sesiones/nueva?agregar=${ex.id}`} className="btn-accent">
             Usar en una sesión
           </Link>
           {mine ? (
             <>
-              <Link to={`/app/ejercicios/${ex.id}/editar`} className="btn-primary">
+              <Link viewTransition to={`/app/ejercicios/${ex.id}/editar`} className="btn-primary">
                 Editar
               </Link>
               <button
@@ -53,7 +52,7 @@ export default function ExerciseDetail({ loaderData }: Route.ComponentProps) {
               </button>
             </>
           ) : (
-            <Link to={`/app/ejercicios/nuevo?desde=${ex.id}`} className="btn-primary">
+            <Link viewTransition to={`/app/ejercicios/nuevo?desde=${ex.id}`} className="btn-primary">
               Copiar y adaptar
             </Link>
           )}

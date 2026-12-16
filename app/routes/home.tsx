@@ -16,7 +16,7 @@ export default function Home() {
     <div className="min-h-dvh bg-ink text-paper">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Wordmark className="text-paper" />
-        <Link to="/entrar" className="btn border border-white/25 text-paper hover:border-white/60">
+        <Link viewTransition to="/entrar" className="btn border border-white/25 text-paper hover:border-white/60">
           Entrar
         </Link>
       </header>
@@ -26,7 +26,7 @@ export default function Home() {
           <h1 className="font-display text-[clamp(56px,9vw,112px)] font-bold uppercase leading-[.9] tracking-tight">Rombo</h1>
           <p className="mt-6 max-w-xl text-xl text-paper/85">Planificá cancha y gimnasio, mandale a cada jugador su plan con un link y seguí quién cumple. Sin planillas.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/entrar" className="btn-accent">
+            <Link viewTransition to="/entrar" className="btn-accent">
               Empezar
             </Link>
           </div>
@@ -45,10 +45,10 @@ export default function Home() {
           ))}
         </div>
         <footer className="mx-auto flex max-w-6xl gap-4 px-5 pb-8 text-sm text-soft">
-          <Link to="/terminos" className="hover:text-ink">
+          <Link viewTransition to="/terminos" className="hover:text-ink">
             Términos
           </Link>
-          <Link to="/privacidad" className="hover:text-ink">
+          <Link viewTransition to="/privacidad" className="hover:text-ink">
             Privacidad
           </Link>
         </footer>

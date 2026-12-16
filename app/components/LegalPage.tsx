@@ -4,7 +4,7 @@ import { Wordmark } from "./Logo";
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl px-5 py-10">
-      <Link to="/">
+      <Link viewTransition to="/">
         <Wordmark />
       </Link>
       <h1 className="mt-10 text-4xl font-bold">{title}</h1>

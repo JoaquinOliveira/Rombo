@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useRevalidator } from "react-router";
+import { BackLink } from "~/components/BackLink";
 import type { Route } from "./+types/player-detail";
 import { AlertList, Meter, Spark, Stat, WeekBars } from "~/components/Charts";
 import { SessionRow } from "~/components/SessionRow";
@@ -63,7 +64,7 @@ function LinkCard({ player, onChange }: { player: Route.ComponentProps["loaderDa
         </button>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <Link to={`/app/jugadores/${player.id}/vista`} className="font-semibold text-rust">
+        <Link viewTransition to={`/app/jugadores/${player.id}/vista`} className="font-semibold text-rust">
           Ver lo que ve {player.name.split(" ")[0]}
         </Link>
         <button
@@ -212,9 +213,7 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <Link to="/app/grupos" className="text-sm font-semibold text-soft hover:text-ink">
-          ← Jugadores
-        </Link>
+        <BackLink to="/app/grupos">Jugadores</BackLink>
         <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div className="flex items-center gap-4">
             <span className="grid size-14 place-items-center rounded-full bg-ink font-display text-xl font-bold text-paper">{initials(player.name)}</span>
@@ -228,14 +227,14 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
             <button className="btn-ghost" onClick={() => setEditing((x) => !x)}>
               Editar
             </button>
-            <Link to={`/app/sesiones/nueva?tipo=gimnasio&jugador=${player.id}`} className="btn-accent">
+            <Link viewTransition to={`/app/sesiones/nueva?tipo=gimnasio&jugador=${player.id}`} className="btn-accent">
               + Rutina individual
             </Link>
           </div>
         </header>
         <div className="mt-4 flex flex-wrap gap-2">
           {mine.map((g) => (
-            <Link key={g.id} to={`/app/grupos/${g.id}`} className="rounded-full px-3 py-1 text-sm font-semibold text-white" style={{ background: g.color }}>
+            <Link viewTransition key={g.id} to={`/app/grupos/${g.id}`} className="rounded-full px-3 py-1 text-sm font-semibold text-white" style={{ background: g.color }}>
               {g.name}
             </Link>
           ))}
@@ -333,7 +332,7 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
       <section>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <h2 className="text-2xl font-bold">Tests físicos</h2>
-          <Link to="/app/tests" className="text-sm font-semibold text-rust print:hidden">
+          <Link viewTransition to="/app/tests" className="text-sm font-semibold text-rust print:hidden">
             Tomar un test
           </Link>
         </div>

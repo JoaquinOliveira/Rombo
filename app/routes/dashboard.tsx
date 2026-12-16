@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
-import { InstallCard } from "~/components/InstallCard";
 import { useAppData } from "./app-layout";
 import { Empty } from "~/components/bits";
 import { PENDING_CLUB } from "~/components/ClubCard";
@@ -39,7 +38,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const loose = todays.filter((s) => !covered.has(s.id));
   const attendBtn = (s: (typeof todays)[number]) =>
     (s.groupIds.length > 0 || s.playerIds.length > 0) && (
-      <Link to={`/app/sesiones/${s.id}/asistencia`} className={taken.includes(s.id) ? "btn-ghost" : "btn-primary"}>
+      <Link viewTransition to={`/app/sesiones/${s.id}/asistencia`} className={taken.includes(s.id) ? "btn-ghost" : "btn-primary"}>
         {s.kind === "match" ? (taken.includes(s.id) ? "Revisar convocados" : "Cargar convocados") : taken.includes(s.id) ? "Revisar asistencia" : "Tomar asistencia"}
       </Link>
     );
@@ -57,27 +56,26 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         <h1 className="mt-3 text-4xl font-bold md:text-6xl">Hola, {first}.</h1>
         <p className="mt-3 max-w-xl text-lg text-paper/80">¿Qué entrenamos hoy?</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/app/sesiones/nueva" className="btn-accent w-full sm:w-auto">
+          <Link viewTransition to="/app/sesiones/nueva" className="btn-accent w-full sm:w-auto">
             Armar la sesión de hoy
           </Link>
-          <Link to="/app/sesiones/nueva?tipo=gimnasio" className="btn w-full border border-white/25 text-paper hover:border-white/60 sm:w-auto">
+          <Link viewTransition to="/app/sesiones/nueva?tipo=gimnasio" className="btn w-full border border-white/25 text-paper hover:border-white/60 sm:w-auto">
             Armar una rutina de gimnasio
           </Link>
-          <Link to="/app/partidos/nuevo" className="btn w-full border border-white/25 text-paper hover:border-white/60 sm:w-auto">
+          <Link viewTransition to="/app/partidos/nuevo" className="btn w-full border border-white/25 text-paper hover:border-white/60 sm:w-auto">
             Cargar un partido
           </Link>
         </div>
         {nextMatch && nextMatch.date !== todayLocal() && (
           <p className="mt-5 text-sm text-paper/70">
             Próximo partido:{" "}
-            <Link to={`/app/partidos/${nextMatch.id}`} className="font-semibold text-paper underline-offset-4 hover:underline">
+            <Link viewTransition to={`/app/partidos/${nextMatch.id}`} className="font-semibold text-paper underline-offset-4 hover:underline">
               vs {nextMatch.rival || "rival"}, {formatDate(nextMatch.date)}
             </Link>
           </p>
         )}
       </section>
 
-      <InstallCard compact />
 
       {(todaySlots.length > 0 || loose.length > 0) && (
         <section>
@@ -97,7 +95,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                 ) : (
                   <div className="flex flex-1 flex-col justify-between gap-3 rounded-2xl border-2 border-dashed border-sand p-4">
                     <p className="text-soft">Todavía no armaste esta sesión.</p>
-                    <Link to={newSessionHref(x)} className="btn-accent">
+                    <Link viewTransition to={newSessionHref(x)} className="btn-accent">
                       Armar la sesión de {x.group.name}
                     </Link>
                   </div>
@@ -130,7 +128,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                     {formatDate(x.date)} · {x.slot.time}
                   </p>
                 </div>
-                <Link to={newSessionHref(x)} className="btn-ghost min-h-10 flex-none px-4 text-sm">
+                <Link viewTransition to={newSessionHref(x)} className="btn-ghost min-h-10 flex-none px-4 text-sm">
                   Armar
                 </Link>
               </li>
@@ -140,7 +138,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       )}
 
       {!hasSchedule && groups.length > 0 && (
-        <Link to={`/app/grupos/${groups[0]!.id}`} className="card flex items-center gap-4 hover:ring-2 hover:ring-sand">
+        <Link viewTransition to={`/app/grupos/${groups[0]!.id}`} className="card flex items-center gap-4 hover:ring-2 hover:ring-sand">
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Cargá los horarios de tus grupos</span>
             <span className="block text-sm text-soft">Así cada día te muestra qué sesión te toca armar y te la deja lista con el grupo y la fecha.</span>
@@ -156,7 +154,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       )}
 
       {invited && (
-        <Link to="/app/perfil#club" className="card flex items-center gap-4 border-2 border-orange/40 hover:ring-2 hover:ring-sand">
+        <Link viewTransition to="/app/perfil#club" className="card flex items-center gap-4 border-2 border-orange/40 hover:ring-2 hover:ring-sand">
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Te invitaron a un club</span>
             <span className="block text-sm text-soft">Sumate para compartir jugadores y sesiones con los otros entrenadores.</span>
@@ -176,7 +174,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                   <p className="truncate font-semibold">{s.kind === "match" ? `vs ${s.rival || "rival"}` : s.title || "Sesión"}</p>
                   <p className="text-sm text-soft">{formatDate(s.date)}</p>
                 </div>
-                <Link to={`/app/sesiones/${s.id}/asistencia`} className="btn-ghost min-h-10 flex-none px-4 text-sm">
+                <Link viewTransition to={`/app/sesiones/${s.id}/asistencia`} className="btn-ghost min-h-10 flex-none px-4 text-sm">
                   {s.kind === "match" ? "Convocados" : "Cargar"}
                 </Link>
               </li>
@@ -188,7 +186,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 
       <section className="grid grid-cols-3 gap-3">
         {stats.map((s) => (
-          <Link key={s.l} to={s.to} className="card hover:ring-2 hover:ring-sand">
+          <Link viewTransition key={s.l} to={s.to} className="card hover:ring-2 hover:ring-sand">
             <p className="font-display text-4xl font-bold">{s.v}</p>
             <p className="text-xs text-soft sm:text-sm">{s.l}</p>
           </Link>
@@ -198,7 +196,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       <section>
         <div className="mb-3 flex items-end justify-between">
           <h2 className="text-2xl font-bold">Próximas sesiones</h2>
-          <Link to="/app/sesiones" className="text-sm font-semibold text-rust">
+          <Link viewTransition to="/app/sesiones" className="text-sm font-semibold text-rust">
             Ver todas
           </Link>
         </div>
@@ -212,14 +210,14 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           </ul>
         ) : sessions.length ? (
           <Empty title="No hay nada planificado para los próximos días">
-            <Link to="/app/sesiones" className="font-semibold text-rust">
+            <Link viewTransition to="/app/sesiones" className="font-semibold text-rust">
               Mirá la semana
             </Link>{" "}
             y armá lo que viene.
           </Empty>
         ) : (
           <Empty title="Todavía no armaste ninguna sesión">
-            <Link to="/app/sesiones/nueva" className="font-semibold text-rust">
+            <Link viewTransition to="/app/sesiones/nueva" className="font-semibold text-rust">
               Armá la primera
             </Link>{" "}
             con los ejercicios de la biblioteca.
@@ -230,7 +228,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       <section className="card flex flex-col gap-3">
         <div className="flex items-end justify-between">
           <h2 className="text-2xl font-bold">Avisos</h2>
-          <Link to="/app/avisos" className="text-sm font-semibold text-rust">
+          <Link viewTransition to="/app/avisos" className="text-sm font-semibold text-rust">
             {notices.length ? "Ver todos" : "Mandar uno"}
           </Link>
         </div>
@@ -246,7 +244,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
       </section>
 
       <section className="grid gap-3 md:grid-cols-2">
-        <Link to="/app/gimnasio" className="card flex items-center justify-between gap-4 bg-ink text-paper hover:ring-2 hover:ring-orange">
+        <Link viewTransition to="/app/gimnasio" className="card flex items-center justify-between gap-4 bg-ink text-paper hover:ring-2 hover:ring-orange">
           <div>
             <p className="eyebrow text-orange">Gimnasio</p>
             <p className="mt-1 font-display text-xl font-bold">Fuerza, potencia y prevención</p>
@@ -254,7 +252,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           </div>
           <span className="text-2xl" aria-hidden="true">→</span>
         </Link>
-        <Link to="/app/estadisticas" className="card flex items-center justify-between gap-4 hover:ring-2 hover:ring-sand">
+        <Link viewTransition to="/app/estadisticas" className="card flex items-center justify-between gap-4 hover:ring-2 hover:ring-sand">
           <div>
             <p className="eyebrow">Seguimiento</p>
             <p className="mt-1 font-display text-xl font-bold">Estadísticas del plantel</p>

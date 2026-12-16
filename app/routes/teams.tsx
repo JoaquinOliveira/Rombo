@@ -61,7 +61,7 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
               const n = players.filter((p) => p.groupIds.includes(g.id)).length;
               return (
                 <li key={g.id}>
-                  <Link to={`/app/grupos/${g.id}`} className="card flex items-center gap-4 hover:ring-2 hover:ring-sand">
+                  <Link viewTransition to={`/app/grupos/${g.id}`} className="card flex items-center gap-4 hover:ring-2 hover:ring-sand">
                     <span className="grid size-12 flex-none place-items-center rounded-2xl font-display text-lg font-bold text-white" style={{ background: g.color }}>
                       {initials(g.name)}
                     </span>
@@ -123,7 +123,7 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
           <ul className="divide-y divide-sand rounded-2xl bg-white">
             {shown.map((p) => (
               <li key={p.id}>
-                <Link to={`/app/jugadores/${p.id}`} className="flex items-center gap-3 p-3 hover:bg-paper">
+                <Link viewTransition to={`/app/jugadores/${p.id}`} className="flex items-center gap-3 p-3 hover:bg-paper">
                   <span className="grid size-10 flex-none place-items-center rounded-full bg-paper-2 font-bold">{initials(p.name)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2 font-semibold">

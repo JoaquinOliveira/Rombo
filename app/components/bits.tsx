@@ -20,14 +20,14 @@ export function Avatar({ profile, size = "size-12" }: { profile: Pick<Profile, "
   );
 }
 
-export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: React.ReactNode }) {
+export function PageHeader({ eyebrow, title, children, fab = false }: { eyebrow?: string; title: string; children?: React.ReactNode; /** En el celular las acciones van en el "+" flotante. */ fab?: boolean }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
         <h1 className="text-4xl font-bold leading-none md:text-5xl">{title}</h1>
       </div>
-      {children && <div className="actions w-full sm:w-auto">{children}</div>}
+      {children && <div className={`actions w-full sm:w-auto ${fab ? "max-md:hidden" : ""}`}>{children}</div>}
     </header>
   );
 }

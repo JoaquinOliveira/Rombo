@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { StatusBadge } from "~/components/PlayerBits";
+import { BackLink } from "~/components/BackLink";
 import { todayLocal } from "~/lib/util";
 import { Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/group-detail";
@@ -41,9 +42,7 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <Link to="/app/grupos" className="text-sm font-semibold text-soft hover:text-ink">
-          ← Grupos
-        </Link>
+        <BackLink to="/app/grupos">Grupos</BackLink>
         <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div className="flex items-center gap-4">
             <span className="size-12 rounded-2xl" style={{ background: group.color }} />
@@ -56,13 +55,13 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
             <button className="btn-ghost" onClick={() => setEditing((x) => !x)}>
               Editar
             </button>
-            <Link to={`/app/avisos?grupo=${group.id}`} className="btn-ghost">
+            <Link viewTransition to={`/app/avisos?grupo=${group.id}`} className="btn-ghost">
               Mandar aviso
             </Link>
-            <Link to={`/app/tests?grupo=${group.id}`} className="btn-ghost">
+            <Link viewTransition to={`/app/tests?grupo=${group.id}`} className="btn-ghost">
               Tests físicos
             </Link>
-            <Link to={`/app/sesiones/nueva?grupo=${group.id}`} className="btn-accent">
+            <Link viewTransition to={`/app/sesiones/nueva?grupo=${group.id}`} className="btn-accent">
               + Sesión
             </Link>
           </div>
@@ -108,7 +107,7 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
           <ul className="divide-y divide-sand rounded-2xl bg-white">
             {members.map((p) => (
               <li key={p.id} className="flex items-center gap-3 p-3">
-                <Link to={`/app/jugadores/${p.id}`} className="min-w-0 flex-1 font-semibold hover:underline">
+                <Link viewTransition to={`/app/jugadores/${p.id}`} className="min-w-0 flex-1 font-semibold hover:underline">
                   {p.name} <span className="font-normal text-soft">{p.position && `· ${p.position}`}</span>
                 </Link>
                 <StatusBadge status={p.status} />
@@ -131,7 +130,7 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
               </div>
             </div>
           )}
-          <Link to="/app/grupos" className="mt-3 inline-block text-sm font-semibold text-rust">
+          <Link viewTransition to="/app/grupos" className="mt-3 inline-block text-sm font-semibold text-rust">
             Cargar jugadores nuevos
           </Link>
         </section>
@@ -160,7 +159,7 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
               </ul>
             </>
           )}
-          <Link to="/app/sesiones" className="mt-4 inline-block text-sm font-semibold text-rust">
+          <Link viewTransition to="/app/sesiones" className="mt-4 inline-block text-sm font-semibold text-rust">
             Ver todas las sesiones
           </Link>
         </section>

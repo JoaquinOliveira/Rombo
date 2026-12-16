@@ -116,7 +116,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
       <div>
         <PageHeader eyebrow="Seguimiento" title="Estadísticas" />
         <Empty title="Primero cargá tus jugadores">
-          <Link to="/app/grupos" className="font-semibold text-rust">
+          <Link viewTransition to="/app/grupos" className="font-semibold text-rust">
             Sumalos acá
           </Link>
           , asignales entrenamientos y tomá asistencia: presencia, esfuerzo y pesos.
@@ -127,7 +127,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader eyebrow="Seguimiento" title="Estadísticas">
-        <Link to={group ? `/app/tests?grupo=${group}` : "/app/tests"} className="btn-ghost">
+        <Link viewTransition to={group ? `/app/tests?grupo=${group}` : "/app/tests"} className="btn-ghost">
           Tests físicos
         </Link>
         <button className="btn-ghost" onClick={exportCsv}>
@@ -168,7 +168,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
             <ul className="flex flex-col gap-3">
               {alerted.map(({ p, alerts }) => (
                 <li key={p.id}>
-                  <Link to={`/app/jugadores/${p.id}`} className="font-semibold hover:underline">
+                  <Link viewTransition to={`/app/jugadores/${p.id}`} className="font-semibold hover:underline">
                     {p.name}
                   </Link>
                   <AlertList alerts={alerts} />
@@ -184,7 +184,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
               <ul className="flex flex-col gap-1.5 text-sm">
                 {injured.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center gap-2">
-                    <Link to={`/app/jugadores/${p.id}`} className="font-semibold hover:underline">
+                    <Link viewTransition to={`/app/jugadores/${p.id}`} className="font-semibold hover:underline">
                       {p.name}
                     </Link>
                     <StatusBadge status={p.status} />
@@ -210,7 +210,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
               const o = matchOutcome(m.result);
               return (
                 <li key={m.id}>
-                  <Link to={`/app/partidos/${m.id}`} className="card flex items-center gap-3 p-3 hover:ring-2 hover:ring-sand">
+                  <Link viewTransition to={`/app/partidos/${m.id}`} className="card flex items-center gap-3 p-3 hover:ring-2 hover:ring-sand">
                     <span
                       className={`grid size-9 flex-none place-items-center rounded-full font-display font-bold ${o === "G" ? "bg-pitch text-paper" : o === "P" ? "bg-rust text-paper" : "bg-paper-2 text-soft"}`}
                       aria-label={o === "G" ? "Ganado" : o === "P" ? "Perdido" : o === "E" ? "Empatado" : "Sin resultado"}
@@ -248,7 +248,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
         <ul className="flex flex-col gap-2 md:hidden">
           {sorted.map(({ p, st, alerts }) => (
             <li key={p.id}>
-              <Link to={`/app/jugadores/${p.id}`} className="card block p-3">
+              <Link viewTransition to={`/app/jugadores/${p.id}`} className="card block p-3">
                 <div className="flex items-center gap-2">
                   {alerts.length > 0 && (
                     <span className="text-rust" aria-label="Con alertas">
@@ -300,7 +300,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
               {sorted.map(({ p, st, alerts }) => (
                 <tr key={p.id}>
                   <td className="min-w-[13rem] p-3">
-                    <Link to={`/app/jugadores/${p.id}`} className="whitespace-nowrap font-semibold hover:underline">
+                    <Link viewTransition to={`/app/jugadores/${p.id}`} className="whitespace-nowrap font-semibold hover:underline">
                       {alerts.length > 0 && (
                         <span className="mr-1 text-rust" aria-label="Con alertas">
                           ▲

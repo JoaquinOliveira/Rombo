@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, redirect, useLocation, useRevalidator, useRouteLoaderData } from "react-router";
+import { Link, NavLink, Outlet, redirect, useLocation, useNavigate, useRevalidator, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/app-layout";
 import { Avatar } from "~/components/bits";
 import { ClubMark, Wordmark } from "~/components/Logo";
@@ -110,31 +110,77 @@ function ScopeToggle({ club }: { club: string }) {
   );
 }
 
+/**
+ * Lo que hace que en el celular se sienta app: hacia dónde se desliza la
+ * pantalla (adelante, atrás o cambio de pestaña) y deslizar desde el borde
+ * izquierdo para volver, que en la app instalada en iPhone no viene solo.
+ */
+function useAppGestures() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const root = document.documentElement;
+    const click = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.("a,button");
+      root.dataset.nav = a?.getAttribute("data-nav") ?? "forward";
+    };
+    const pop = () => (root.dataset.nav = "back");
+    let start: { x: number; y: number } | null = null;
+    const down = (e: TouchEvent) => {
+      const t = e.touches[0]!;
+      start = t.clientX < 24 ? { x: t.clientX, y: t.clientY } : null;
+    };
+    const up = (e: TouchEvent) => {
+      if (!start) return;
+      const t = e.changedTouches[0]!;
+      const dx = t.clientX - start.x;
+      const dy = Math.abs(t.clientY - start.y);
+      start = null;
+      if (dx < 70 || dy > 60) return;
+      const back = document.querySelector<HTMLAnchorElement>("#mobile-back a");
+      root.dataset.nav = "back";
+      if (back) back.click();
+      else if (window.history.state?.idx > 0) navigate(-1);
+    };
+    document.addEventListener("click", click, true);
+    window.addEventListener("popstate", pop);
+    document.addEventListener("touchstart", down, { passive: true });
+    document.addEventListener("touchend", up, { passive: true });
+    return () => {
+      document.removeEventListener("click", click, true);
+      window.removeEventListener("popstate", pop);
+      document.removeEventListener("touchstart", down);
+      document.removeEventListener("touchend", up);
+    };
+  }, [navigate]);
+}
+
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { profile, mode, club } = loaderData;
   const branded = !!club && (!!club.logo || !!club.color);
   const { pathname } = useLocation();
   const active = (n: (typeof NAV)[number], isActive: boolean) => isActive || (!!n.also && pathname.startsWith(n.also));
+  useAppGestures();
   return (
-    <div className="min-h-dvh pb-24 md:pb-0 print:pb-0" style={brandVars(club?.color) as React.CSSProperties}>
+    <div className="min-h-dvh pb-36 md:pb-0 print:pb-0" style={brandVars(club?.color) as React.CSSProperties}>
       {mode === "demo" && (
         <div className="bg-gold px-4 py-1.5 text-center text-sm font-medium text-ink print:hidden">Modo demo: lo que armes se guarda solo en este navegador.</div>
       )}
       {mode === "supabase" && <ConnectionBar />}
       <header className="sticky top-0 z-20 border-b border-sand bg-paper/90 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:gap-6">
-          <NavLink to="/app" aria-label="Inicio" className="min-w-0">
+          <div id="mobile-back" className="flex min-w-0 flex-1 md:hidden" />
+          <NavLink to="/app" aria-label="Inicio" className="brand min-w-0" viewTransition data-nav="tab">
             {branded ? <ClubMark name={club!.name} logo={club!.logo} /> : <Wordmark />}
           </NavLink>
           <nav className="ml-4 hidden gap-1 md:flex" aria-label="Principal">
             {NAV.filter((n) => n.to !== "/app/perfil").map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("rounded-lg px-3 py-2 font-medium", active(n, isActive) ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
+              <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("rounded-lg px-3 py-2 font-medium", active(n, isActive) ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
                 {n.label}
               </NavLink>
             ))}
           </nav>
           {loaderData.club && <ScopeToggle club={loaderData.club.name} />}
-          <NavLink to="/app/perfil" className={cx("flex flex-none items-center gap-3 rounded-full p-1 hover:bg-white lg:pr-3", !loaderData.club && "ml-auto")} aria-label="Mi perfil">
+          <NavLink viewTransition to="/app/perfil" className={cx("flex flex-none items-center gap-3 rounded-full p-1 hover:bg-white lg:pr-3", !loaderData.club && "ml-auto")} aria-label="Mi perfil">
             <Avatar profile={profile} size="size-9 text-sm" />
             <span className="hidden text-sm font-semibold lg:inline">{profile.fullName}</span>
           </NavLink>
@@ -143,19 +189,25 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
       <main className="mx-auto max-w-6xl px-4 py-6 md:py-10">
         <Outlet />
       </main>
-      <footer className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 pb-8 text-xs text-mute print:hidden">
-        <Link to="/terminos" className="hover:text-ink">
+      <footer className="mx-auto hidden max-w-6xl md:flex flex-wrap gap-x-4 gap-y-1 px-4 pb-8 text-xs text-mute print:hidden">
+        <Link viewTransition to="/terminos" className="hover:text-ink">
           Términos
         </Link>
-        <Link to="/privacidad" className="hover:text-ink">
+        <Link viewTransition to="/privacidad" className="hover:text-ink">
           Privacidad
         </Link>
       </footer>
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden" aria-label="Principal">
+      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden" aria-label="Principal">
         {NAV.filter((n) => n.to !== "/app/perfil" && n.to !== "/app/avisos").map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium", active(n, isActive) ? "text-ink" : "text-mute")}>
-            <Icon d={n.icon} />
-            {n.to === "/app/estadisticas" ? "Datos" : n.label}
+          <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("tap group flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", active(n, isActive) ? "text-ink" : "text-mute")}>
+            {({ isActive }) => (
+              <>
+                <span className={cx("grid h-8 w-14 place-items-center rounded-full transition-colors", active(n, isActive) && "bg-orange/20")}>
+                  <Icon d={n.icon} />
+                </span>
+                {n.to === "/app/estadisticas" ? "Datos" : n.label}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

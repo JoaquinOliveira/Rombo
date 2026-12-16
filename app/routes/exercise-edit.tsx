@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link, useLoaderData, useNavigate, type ClientLoaderFunctionArgs } from "react-router";
+import { BackLink } from "~/components/BackLink";
 import { emptyDiagram, PitchEditor } from "~/components/PitchEditor";
 import { AGE_KEYS, AGES, PHASE_KEYS, PHASES } from "~/lib/catalog";
 import { getStore, type ExerciseInput } from "~/lib/store";
@@ -64,9 +65,7 @@ export default function ExerciseEdit() {
 
   return (
     <div>
-      <Link to={editing ? `/app/ejercicios/${input.id}` : "/app/ejercicios"} className="text-sm font-semibold text-soft hover:text-ink">
-        ← {editing ? "Volver al ejercicio" : "Biblioteca"}
-      </Link>
+      <BackLink to={editing ? `/app/ejercicios/${input.id}` : "/app/ejercicios"}>{editing ? "Volver al ejercicio" : "Biblioteca"}</BackLink>
       <div className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-2">{editing ? "Editar" : "Nuevo ejercicio"}</p>

@@ -12,7 +12,7 @@ export function SessionRow({ s, groups, players }: { s: TrainingSession; groups:
   const who = assigneeNames(s, groups, players);
   const by = useOwnerName()(s.ownerId);
   return (
-    <Link to={sessionHref(s)} className="card flex items-center justify-between gap-4 hover:ring-2 hover:ring-sand">
+    <Link viewTransition to={sessionHref(s)} className="card flex items-center justify-between gap-4 hover:ring-2 hover:ring-sand">
       <div className="min-w-0">
         <SessionBadges s={s} />
         <p className="mt-1.5 font-display text-xl font-bold">{match ? matchLine({ ...s, result: "" }) : s.title || "Sesión sin nombre"}</p>

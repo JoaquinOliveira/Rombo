@@ -60,7 +60,7 @@ export default function Login() {
   return (
     <div className="grid min-h-dvh place-items-center px-5 py-10">
       <div className="w-full max-w-md">
-        <Link to="/" className="mb-8 inline-block">
+        <Link viewTransition to="/" className="mb-8 inline-block">
           <Wordmark />
         </Link>
         <div className="card p-6 md:p-8">
@@ -110,7 +110,7 @@ export default function Login() {
             Probar sin cuenta (modo demo)
           </button>
           <p className="mt-4 text-center text-xs text-mute">
-            Al entrar aceptás los <Link to="/terminos" className="underline">términos</Link> y la <Link to="/privacidad" className="underline">política de privacidad</Link>.
+            Al entrar aceptás los <Link viewTransition to="/terminos" className="underline">términos</Link> y la <Link viewTransition to="/privacidad" className="underline">política de privacidad</Link>.
           </p>
         </div>
       </div>

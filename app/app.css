@@ -85,3 +85,126 @@
     @apply col-span-2;
   }
 }
+
+/* ---- Se siente app en el celular ---- */
+@utility tap {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition: transform 0.12s ease;
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (max-width: 767px) {
+    html,
+    body {
+      overscroll-behavior-y: none;
+    }
+    button,
+    .btn,
+    a.card {
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active,
+    a.card:active {
+      transform: scale(0.98);
+    }
+  }
+}
+
+/* En el celular, el "‹ Atrás" de la barra de arriba reemplaza al logo. */
+#mobile-back:empty {
+  display: none;
+}
+#mobile-back:not(:empty) ~ .brand {
+  display: none;
+}
+@media (min-width: 768px) {
+  #mobile-back ~ .brand {
+    display: block !important;
+  }
+}
+
+/* Cambio de pantalla: hacia adelante entra de la derecha, para atrás de la izquierda, pestañas se funden. */
+.app-tabbar {
+  view-transition-name: tabbar;
+}
+header.sticky {
+  view-transition-name: topbar;
+}
+::view-transition-group(tabbar),
+::view-transition-group(topbar) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (max-width: 767px) {
+  html[data-nav="forward"]::view-transition-old(root) {
+    animation-name: vt-out-left;
+  }
+  html[data-nav="forward"]::view-transition-new(root) {
+    animation-name: vt-in-right;
+  }
+  html[data-nav="back"]::view-transition-old(root) {
+    animation-name: vt-out-right;
+  }
+  html[data-nav="back"]::view-transition-new(root) {
+    animation-name: vt-in-left;
+  }
+}
+@keyframes vt-in-right {
+  from {
+    transform: translateX(28%);
+    opacity: 0;
+  }
+}
+@keyframes vt-out-left {
+  to {
+    transform: translateX(-12%);
+    opacity: 0;
+  }
+}
+@keyframes vt-in-left {
+  from {
+    transform: translateX(-12%);
+    opacity: 0;
+  }
+}
+@keyframes vt-out-right {
+  to {
+    transform: translateX(28%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
+/* Hoja que sube desde abajo (el menú del +). */
+.sheet {
+  animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet-backdrop {
+  animation: fade-in 0.2s ease;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

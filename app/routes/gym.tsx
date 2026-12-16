@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
+import { Fab } from "~/components/Fab";
 import { BodyMap } from "~/components/BodyMap";
 import { Empty, PageHeader } from "~/components/bits";
 import { GymTag, LibraryTabs } from "~/components/GymBits";
@@ -17,11 +18,12 @@ export default function Gym() {
 
   return (
     <div>
-      <PageHeader eyebrow="Tus ejercicios" title="Biblioteca">
-        <Link to="/app/gimnasio/nuevo" className="btn-ghost">
+      <Fab label="Nuevo" actions={[{ to: "/app/sesiones/nueva?tipo=gimnasio", label: "Rutina de gimnasio", hint: "Para un grupo o un jugador" }, { to: "/app/gimnasio/nuevo", label: "Ejercicio propio", hint: "Para sumar a tu biblioteca de gimnasio" }]} />
+      <PageHeader eyebrow="Tus ejercicios" title="Biblioteca" fab>
+        <Link viewTransition to="/app/gimnasio/nuevo" className="btn-ghost">
           + Ejercicio propio
         </Link>
-        <Link to="/app/sesiones/nueva?tipo=gimnasio" className="btn-accent">
+        <Link viewTransition to="/app/sesiones/nueva?tipo=gimnasio" className="btn-accent">
           + Nueva rutina
         </Link>
       </PageHeader>
@@ -31,7 +33,7 @@ export default function Gym() {
         <h2 className="mb-3 text-xl font-bold">Empezar desde una plantilla</h2>
         <div className="grid gap-3 md:grid-cols-3">
           {GYM_TEMPLATES.map((t) => (
-            <Link key={t.key} to={`/app/sesiones/nueva?tipo=gimnasio&plantilla=${t.key}`} className="card hover:ring-2 hover:ring-sand">
+            <Link viewTransition key={t.key} to={`/app/sesiones/nueva?tipo=gimnasio&plantilla=${t.key}`} className="card hover:ring-2 hover:ring-sand">
               <p className="eyebrow">{t.period}</p>
               <p className="mt-1 font-display text-xl font-bold">{t.name}</p>
               <p className="text-sm text-soft">{t.items.length} ejercicios</p>
@@ -58,7 +60,7 @@ export default function Gym() {
       {list.length ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] sm:gap-4">
           {list.map((e) => (
-            <Link key={e.id} to={`/app/gimnasio/${e.id}`} className="card group flex gap-3 p-4 hover:ring-2 hover:ring-sand">
+            <Link viewTransition key={e.id} to={`/app/gimnasio/${e.id}`} className="card group flex gap-3 p-4 hover:ring-2 hover:ring-sand">
               <BodyMap counts={Object.fromEntries(e.zones.map((z) => [z, 3]))} className="h-28 w-auto flex-none" label={`Zonas que trabaja ${e.title}`} />
               <div className="min-w-0">
                 <GymTag category={e.category} />

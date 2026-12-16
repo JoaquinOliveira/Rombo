@@ -1,5 +1,6 @@
 import { useOwnerName } from "./app-layout";
 import { useState } from "react";
+import { BackLink } from "~/components/BackLink";
 import { Link, redirect, useNavigate } from "react-router";
 import type { Route } from "./+types/match-edit";
 import { AssignPicker } from "~/components/AssignPicker";
@@ -84,9 +85,7 @@ export default function MatchEdit({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <div>
-        <Link to="/app/sesiones" className="text-sm font-semibold text-soft hover:text-ink">
-          ← Sesiones
-        </Link>
+        <BackLink to="/app/sesiones">Sesiones</BackLink>
         <p className="eyebrow mt-3">{editing ? (by ? `Partido de ${by}` : "Partido") : "Nuevo partido"}</p>
         <h1 className="text-4xl font-bold md:text-5xl">{s.rival.trim() ? `vs ${s.rival.trim()}` : "Partido"}</h1>
         {editing && <p className="text-soft">{[formatDate(s.date), s.goal].filter(Boolean).join(" · ")}</p>}

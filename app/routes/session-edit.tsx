@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, redirect, useLoaderData, useNavigate, type ClientLoaderFunctionArgs } from "react-router";
+import { BackLink } from "~/components/BackLink";
 import { useAppData, useOwnerName } from "./app-layout";
 import { AssignPicker } from "~/components/AssignPicker";
 import { PhaseTag } from "~/components/bits";
@@ -190,9 +191,7 @@ export default function SessionEdit() {
 
   return (
     <div>
-      <Link to="/app/sesiones" className="text-sm font-semibold text-soft hover:text-ink">
-        ← Sesiones
-      </Link>
+      <BackLink to="/app/sesiones">Sesiones</BackLink>
       <div className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow mb-2">{editing ? (by ? `Entrenamiento de ${by}` : "Entrenamiento") : copied ? "Copia · revisá la fecha y guardá" : "Nuevo entrenamiento"}</p>
@@ -200,7 +199,7 @@ export default function SessionEdit() {
         </div>
         <div className="actions w-full sm:w-auto">
           {editing && s.id && (
-            <Link to={`/app/sesiones/${s.id}/asistencia`} className="btn-primary">
+            <Link viewTransition to={`/app/sesiones/${s.id}/asistencia`} className="btn-primary">
               Tomar asistencia
             </Link>
           )}
@@ -253,7 +252,7 @@ export default function SessionEdit() {
                 {fieldOptions.map((e) => (
                   <li key={e.id} className="flex items-center gap-3 p-3">
                     <div className="min-w-0 flex-1">
-                      <Link to={`/app/ejercicios/${e.id}`} className="font-semibold hover:underline">
+                      <Link viewTransition to={`/app/ejercicios/${e.id}`} className="font-semibold hover:underline">
                         {e.title}
                       </Link>
                       <div className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
@@ -292,7 +291,7 @@ export default function SessionEdit() {
                 {gymOptions.map((e) => (
                   <li key={e.id} className="flex items-center gap-3 p-3">
                     <div className="min-w-0 flex-1">
-                      <Link to={`/app/gimnasio/${e.id}`} className="font-semibold hover:underline">
+                      <Link viewTransition to={`/app/gimnasio/${e.id}`} className="font-semibold hover:underline">
                         {e.title}
                       </Link>
                       <div className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
@@ -507,7 +506,7 @@ export default function SessionEdit() {
           )}
 
           {editing && s.id && (
-            <Link to={`/app/sesiones/nueva?copiar=${s.id}`} className="btn-ghost self-start">
+            <Link viewTransition to={`/app/sesiones/nueva?copiar=${s.id}`} className="btn-ghost self-start">
               Duplicar para otro día
             </Link>
           )}

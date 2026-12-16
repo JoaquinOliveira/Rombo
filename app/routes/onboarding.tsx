@@ -47,11 +47,11 @@ export default function Onboarding({ loaderData }: Route.ComponentProps) {
             <input type="checkbox" className="mt-1 size-4" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
             <span>
               Acepto los{" "}
-              <Link to="/terminos" target="_blank" className="font-semibold text-rust underline">
+              <Link viewTransition to="/terminos" target="_blank" className="font-semibold text-rust underline">
                 términos
               </Link>{" "}
               y la{" "}
-              <Link to="/privacidad" target="_blank" className="font-semibold text-rust underline">
+              <Link viewTransition to="/privacidad" target="_blank" className="font-semibold text-rust underline">
                 política de privacidad
               </Link>
               .

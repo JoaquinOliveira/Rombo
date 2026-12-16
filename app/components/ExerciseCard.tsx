@@ -5,7 +5,7 @@ import type { Exercise } from "~/lib/types";
 
 export function ExerciseCard({ ex }: { ex: Exercise }) {
   return (
-    <Link to={`/app/ejercicios/${ex.id}`} className="card group flex flex-col gap-3 p-3 transition hover:ring-2 hover:ring-sand">
+    <Link viewTransition to={`/app/ejercicios/${ex.id}`} className="card group flex flex-col gap-3 p-3 transition hover:ring-2 hover:ring-sand">
       <div className="overflow-hidden rounded-xl">
         <Pitch diagram={ex.diagram} className="block h-auto w-full" label={`Diagrama: ${ex.title}`} />
       </div>

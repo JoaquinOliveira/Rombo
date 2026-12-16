@@ -63,7 +63,7 @@ export default function Tests({ loaderData }: Route.ComponentProps) {
       <PageHeader eyebrow="Seguimiento" title="Tests físicos" />
       {!players.length ? (
         <Empty title="Primero cargá a tus jugadores">
-          <Link to="/app/grupos" className="font-semibold text-rust">
+          <Link viewTransition to="/app/grupos" className="font-semibold text-rust">
             Armá tus grupos
           </Link>{" "}
           y después tomá los tests acá.
@@ -109,7 +109,7 @@ export default function Tests({ loaderData }: Route.ComponentProps) {
               return (
                 <li key={p.id} className="flex items-center gap-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <Link to={`/app/jugadores/${p.id}`} className="block truncate font-semibold hover:text-rust">
+                    <Link viewTransition to={`/app/jugadores/${p.id}`} className="block truncate font-semibold hover:text-rust">
                       {p.name}
                     </Link>
                     <p className="truncate text-xs text-soft">

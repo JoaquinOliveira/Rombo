@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { Fab } from "~/components/Fab";
 import type { Route } from "./+types/sessions";
 import { Empty, PageHeader } from "~/components/bits";
 import { SessionRow } from "~/components/SessionRow";
@@ -63,14 +64,14 @@ function WeekView({ list, groups, all, showSlots }: { list: TrainingSession[]; g
                 <p className="text-sm font-semibold">
                   {DAY_NAMES[i]} <span className="text-soft">{dayLabel(d)}</span>
                 </p>
-                <Link to={`/app/sesiones/nueva?fecha=${d}`} className="grid size-7 place-items-center rounded-full text-lg font-bold text-soft hover:bg-white hover:text-ink" aria-label={`Nueva sesión el ${DAY_NAMES[i]} ${dayLabel(d)}`}>
+                <Link viewTransition to={`/app/sesiones/nueva?fecha=${d}`} className="grid size-7 place-items-center rounded-full text-lg font-bold text-soft hover:bg-white hover:text-ink" aria-label={`Nueva sesión el ${DAY_NAMES[i]} ${dayLabel(d)}`}>
                   +
                 </Link>
               </div>
               {slots
                 .filter((x) => x.date === d)
                 .map((x) => (
-                  <Link
+                  <Link viewTransition
                     key={`${x.group.id}-${x.slot.time}`}
                     to={newSessionHref(x)}
                     className="rounded-xl border-2 border-dashed border-sand p-2 text-sm text-soft hover:border-soft hover:text-ink"
@@ -82,7 +83,7 @@ function WeekView({ list, groups, all, showSlots }: { list: TrainingSession[]; g
                   </Link>
                 ))}
               {items.map((s) => (
-                <Link key={s.id} to={sessionHref(s)} className="rounded-xl bg-white p-2 text-sm shadow-sm hover:ring-2 hover:ring-sand">
+                <Link viewTransition key={s.id} to={sessionHref(s)} className="rounded-xl bg-white p-2 text-sm shadow-sm hover:ring-2 hover:ring-sand">
                   <SessionBadges s={s} />
                   <p className="mt-1 font-semibold leading-tight">{s.kind === "match" ? `vs ${s.rival || "rival"}` : s.title || "Sesión"}</p>
                   <p className="text-xs text-soft">{s.kind === "match" ? s.result || (s.venue ? VENUES[s.venue] : "Partido") : `${sessionMinutes(s)} min`}</p>
@@ -121,14 +122,15 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
   const ordered = [...list].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? a.date!.localeCompare(b.date!) : (b.date ?? "").localeCompare(a.date ?? "")));
   return (
     <div>
-      <PageHeader eyebrow="Planificación" title="Sesiones">
-        <Link to="/app/partidos/nuevo" className="btn-ghost">
+      <Fab label="Nueva" actions={[{ to: "/app/sesiones/nueva", label: "Sesión de cancha", hint: "Ejercicios, minutos y objetivo" }, { to: "/app/sesiones/nueva?tipo=gimnasio", label: "Rutina de gimnasio", hint: "Series, repeticiones y carga" }, { to: "/app/partidos/nuevo", label: "Partido", hint: "Rival, convocados y resultado" }]} />
+      <PageHeader eyebrow="Planificación" title="Sesiones" fab>
+        <Link viewTransition to="/app/partidos/nuevo" className="btn-ghost">
           + Partido
         </Link>
-        <Link to="/app/sesiones/nueva?tipo=gimnasio" className="btn-ghost">
+        <Link viewTransition to="/app/sesiones/nueva?tipo=gimnasio" className="btn-ghost">
           + Gimnasio
         </Link>
-        <Link to="/app/sesiones/nueva" className="btn-accent">
+        <Link viewTransition to="/app/sesiones/nueva" className="btn-accent">
           + Sesión de cancha
         </Link>
       </PageHeader>
@@ -184,7 +186,7 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
         <Empty title="No hay sesiones con ese filtro" />
       ) : (
         <Empty title="Todavía no hay sesiones">
-          <Link to="/app/sesiones/nueva" className="font-semibold text-rust">
+          <Link viewTransition to="/app/sesiones/nueva" className="font-semibold text-rust">
             Armá la primera
           </Link>{" "}
           en dos minutos: de cancha, de gimnasio o las dos.

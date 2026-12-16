@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
+import { Fab } from "~/components/Fab";
 import type { Route } from "./+types/exercises";
 import { Empty, PageHeader } from "~/components/bits";
 import { LibraryTabs } from "~/components/GymBits";
@@ -31,8 +32,9 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
 
   return (
     <div>
-      <PageHeader eyebrow="Tus ejercicios" title="Biblioteca">
-        <Link to="/app/ejercicios/nuevo" className="btn-accent">
+      <Fab actions={[{ to: "/app/ejercicios/nuevo", label: "Crear ejercicio" }]} />
+      <PageHeader eyebrow="Tus ejercicios" title="Biblioteca" fab>
+        <Link viewTransition to="/app/ejercicios/nuevo" className="btn-accent">
           + Crear ejercicio
         </Link>
       </PageHeader>
@@ -84,7 +86,7 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
         </div>
       ) : source === "mine" && !mine.length ? (
         <Empty title="Todavía no creaste ejercicios">
-          <Link to="/app/ejercicios/nuevo" className="font-semibold text-rust">
+          <Link viewTransition to="/app/ejercicios/nuevo" className="font-semibold text-rust">
             Creá el primero en la pizarra
           </Link>{" "}
           o copiá uno de la base para adaptarlo.
