@@ -35,10 +35,10 @@ export function SectionTabs<K extends string>({ tabs, current, label }: { tabs: 
               viewTransition
               data-nav="tab"
               aria-current={t.key === current ? "page" : undefined}
-              className={cx("tap flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2.5 text-[13px] font-semibold transition-colors md:gap-1.5 md:px-4 md:text-sm", t.key === current ? "seg-on text-ink shadow-sm" : "text-soft hover:text-ink")}
+              className={cx("tap flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 text-[13px] font-semibold transition-colors md:gap-1.5 md:px-4 md:text-sm", t.key === current ? "seg-on text-ink shadow-sm" : "text-soft hover:text-ink")}
             >
               {t.label}
-              {t.count !== undefined && <span className={cx("rounded-full px-1.5 text-xs", t.key === current ? "bg-paper-2" : "bg-paper")}>{t.count}</span>}
+              {t.count !== undefined && <span className={cx("rounded-full px-1.5 text-xs max-sm:hidden", t.key === current ? "bg-paper-2" : "bg-paper")}>{t.count}</span>}
             </Link>
           </li>
         ))}
