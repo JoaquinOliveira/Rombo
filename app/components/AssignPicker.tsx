@@ -35,7 +35,7 @@ export function AssignPicker({
         <div className="flex flex-wrap gap-2" role="group" aria-label="Grupos">
           {groups.map((g) => (
             <button key={g.id} type="button" className="chip gap-2" aria-pressed={groupIds.includes(g.id)} onClick={() => onChange({ groupIds: toggle(groupIds, g.id), playerIds })}>
-              <span className="size-2.5 rounded-full" style={{ background: g.color }} />
+              <span className="size-2.5 rounded-full ring-1 ring-white/70" style={{ background: g.color }} />
               {g.name}
             </button>
           ))}

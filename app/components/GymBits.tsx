@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { GYM_CATEGORIES } from "~/lib/gym";
-import type { GymCategory } from "~/lib/types";
+import type { GymCategory, TrainingSession } from "~/lib/types";
 
 export function GymTag({ category }: { category: GymCategory }) {
   return (
@@ -11,12 +11,20 @@ export function GymTag({ category }: { category: GymCategory }) {
   );
 }
 
+const badge = "rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider";
+
+/** Insignias de una sesión: partido, o qué partes tiene el entrenamiento. */
+export function SessionBadges({ s }: { s: Pick<TrainingSession, "kind" | "items" | "gym"> }) {
+  if (s.kind === "match") return <span className={`${badge} bg-orange text-ink`}>Partido</span>;
+  return <KindBadges field={s.items.length > 0} gym={s.gym.length > 0} />;
+}
+
 /** Insignias que indican qué partes tiene un entrenamiento. */
 export function KindBadges({ field, gym }: { field: boolean; gym: boolean }) {
   return (
     <span className="inline-flex gap-1.5">
-      {field && <span className="rounded-full bg-pitch px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-paper">Cancha</span>}
-      {gym && <span className="rounded-full bg-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-paper">Gimnasio</span>}
+      {field && <span className={`${badge} bg-pitch text-paper`}>Cancha</span>}
+      {gym && <span className={`${badge} bg-ink text-paper`}>Gimnasio</span>}
     </span>
   );
 }

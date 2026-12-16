@@ -7,6 +7,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import { useEffect } from "react";
 import type { Route } from "./+types/root";
 import "./app.css";
 import { Logo } from "./components/Logo";
@@ -60,6 +61,10 @@ export function meta() {
 }
 
 export default function App() {
+  // Guarda la app en el teléfono para que abra sin señal (en la cancha).
+  useEffect(() => {
+    if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
   return <Outlet />;
 }
 

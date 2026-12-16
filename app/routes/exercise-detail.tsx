@@ -22,7 +22,7 @@ export default function ExerciseDetail({ loaderData }: Route.ComponentProps) {
   return (
     <article>
       <Link to="/app/ejercicios" className="text-sm font-semibold text-soft hover:text-ink">
-        ← Ejercicios
+        ← Biblioteca
       </Link>
       <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>

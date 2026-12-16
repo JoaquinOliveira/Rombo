@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useLoaderData, useNavigate, type ClientLoaderFunctionArgs } from "react-router";
+import { Link, redirect, useLoaderData, useNavigate, type ClientLoaderFunctionArgs } from "react-router";
 import { useAppData } from "./app-layout";
 import { AssignPicker } from "~/components/AssignPicker";
 import { PhaseTag } from "~/components/bits";
@@ -22,6 +22,7 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
   if (params.id) {
     const s = await store.getSession(params.id);
     if (!s) throw new Response("No encontrada", { status: 404 });
+    if (s.kind === "match") throw redirect(`/app/partidos/${s.id}`);
     const { ownerId, createdAt, updatedAt, ...input } = s;
     const parts = { field: input.items.length > 0 || !input.gym.length, gym: input.gym.length > 0 };
     return { input: input as SessionInput, exercises, groups, players, parts, editing: true };
@@ -44,6 +45,10 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
     period: tpl?.period ?? "",
     groupIds: group && groups.some((g) => g.id === group) ? [group] : [],
     playerIds: player && players.some((p) => p.id === player) ? [player] : [],
+    kind: "training",
+    rival: "",
+    venue: "",
+    result: "",
   };
   const gym = tipo === "gimnasio" || tipo === "ambos" || input.gym.length > 0;
   const parts = { field: tipo === "ambos" || (!gym && tipo !== "gimnasio") || input.items.length > 0, gym };
@@ -169,7 +174,7 @@ export default function SessionEdit() {
           <p className="eyebrow mb-2">{editing ? "Entrenamiento" : "Nuevo entrenamiento"}</p>
           <h1 className="text-4xl font-bold md:text-5xl">{s.title || "Sesión del día"}</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="actions w-full sm:w-auto">
           {editing && s.id && (
             <Link to={`/app/sesiones/${s.id}/asistencia`} className="btn-primary">
               Tomar asistencia
@@ -435,26 +440,30 @@ export default function SessionEdit() {
                         </div>
                         <RowButtons i={i} len={s.gym.length} name={name} onMove={(d) => setGym(move(s.gym, i, d))} onRemove={() => setGym(s.gym.filter((x) => x.uid !== it.uid))} />
                       </div>
-                      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-2 pl-6">
+                      <div className="grid grid-cols-3 gap-2 pl-6">
                         <label>
                           <span className="sr-only">Series de {name}</span>
-                          <input className="field text-center" type="number" inputMode="numeric" min={1} max={10} id={`sets-${it.uid}`} value={it.sets} onChange={(ev) => upd({ sets: Math.max(1, Math.min(10, Number(ev.target.value) || 1)) })} />
+                          <input className="field px-2 text-center" type="number" inputMode="numeric" min={1} max={10} id={`sets-${it.uid}`} value={it.sets} onChange={(ev) => upd({ sets: Math.max(1, Math.min(10, Number(ev.target.value) || 1)) })} />
                         </label>
                         <label>
                           <span className="sr-only">Repeticiones de {name}</span>
-                          <input className="field" id={`reps-${it.uid}`} value={it.reps} onChange={(ev) => upd({ reps: ev.target.value })} placeholder="8 c/pierna" />
+                          <input className="field px-2 text-center" id={`reps-${it.uid}`} value={it.reps} onChange={(ev) => upd({ reps: ev.target.value })} placeholder="8 c/pierna" />
                         </label>
                         <label>
                           <span className="sr-only">Carga de {name}</span>
-                          <input className="field" id={`load-${it.uid}`} value={it.load} onChange={(ev) => upd({ load: ev.target.value })} placeholder="RPE 7" />
+                          <input className="field px-2 text-center" id={`load-${it.uid}`} value={it.load} onChange={(ev) => upd({ load: ev.target.value })} placeholder="RPE 7" />
                         </label>
                       </div>
+                      <p className="-mt-1 grid grid-cols-3 gap-2 pl-6 text-center text-[11px] text-mute" aria-hidden="true">
+                        <span>series</span>
+                        <span>repeticiones</span>
+                        <span>carga</span>
+                      </p>
                     </li>
                   );
                 })}
               </ol>
-              {s.gym.length > 0 && <p className="-mt-2 pl-6 text-xs text-mute">Series · repeticiones · carga</p>}
-              {!s.gym.length && <p className="rounded-xl bg-paper p-4 text-soft">Sumá ejercicios de gimnasio desde la lista o cargá una plantilla.</p>}
+                            {!s.gym.length && <p className="rounded-xl bg-paper p-4 text-soft">Sumá ejercicios de gimnasio desde la lista o cargá una plantilla.</p>}
               {s.gym.length > 0 && (
                 <div className="grid items-center gap-4 rounded-xl bg-paper p-4 sm:grid-cols-[minmax(0,180px)_1fr]">
                   <BodyMap counts={counts} className="mx-auto h-auto w-full max-w-[180px]" label="Zonas que trabaja la rutina" />

@@ -17,7 +17,7 @@ export default function Gym() {
 
   return (
     <div>
-      <PageHeader eyebrow="Biblioteca" title="Gimnasio">
+      <PageHeader eyebrow="Tus ejercicios" title="Biblioteca">
         <Link to="/app/gimnasio/nuevo" className="btn-ghost">
           + Ejercicio propio
         </Link>
@@ -51,12 +51,12 @@ export default function Gym() {
               {GYM_CATEGORIES[k].name}
             </button>
           ))}
-          <input className="field ml-auto max-w-xs" type="search" id="gym-q" placeholder="Buscar: nórdico, core…" aria-label="Buscar ejercicio de gimnasio" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="field w-full sm:ml-auto sm:max-w-xs" type="search" id="gym-q" placeholder="Buscar: nórdico, core…" aria-label="Buscar ejercicio de gimnasio" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
 
       {list.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] sm:gap-4">
           {list.map((e) => (
             <Link key={e.id} to={`/app/gimnasio/${e.id}`} className="card group flex gap-3 p-4 hover:ring-2 hover:ring-sand">
               <BodyMap counts={Object.fromEntries(e.zones.map((z) => [z, 3]))} className="h-28 w-auto flex-none" label={`Zonas que trabaja ${e.title}`} />

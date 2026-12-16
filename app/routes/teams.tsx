@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StatusBadge } from "~/components/PlayerBits";
 import { Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/teams";
 import { useAppData } from "./app-layout";
@@ -103,7 +104,9 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
                 <Link to={`/app/jugadores/${p.id}`} className="flex items-center gap-3 p-3 hover:bg-paper">
                   <span className="grid size-10 flex-none place-items-center rounded-full bg-paper-2 font-bold">{initials(p.name)}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{p.name}</span>
+                    <span className="flex flex-wrap items-center gap-2 font-semibold">
+                      {p.name} <StatusBadge status={p.status} />
+                    </span>
                     <span className="text-sm text-soft">{p.position || "Sin posición"}</span>
                   </span>
                   <span className="hidden flex-wrap justify-end gap-1.5 sm:flex">

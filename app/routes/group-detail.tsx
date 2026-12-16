@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { StatusBadge } from "~/components/PlayerBits";
+import { todayLocal } from "~/lib/util";
 import { Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/group-detail";
 import { useAppData } from "./app-layout";
@@ -11,11 +13,16 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const [groups, players, sessions] = await Promise.all([store.listGroups(), store.listPlayers(), store.listSessions()]);
   const group = groups.find((g) => g.id === params.id);
   if (!group) throw new Response("No encontrado", { status: 404 });
-  return { group, groups, players, sessions: sessions.filter((s) => s.groupIds.includes(group.id)) };
+  const today = todayLocal();
+  const mine = sessions.filter((s) => s.groupIds.includes(group.id));
+  // Lo que viene (lo más cercano primero) y después lo último que pasó.
+  const upcoming = mine.filter((s) => !s.date || s.date >= today).sort((a, b) => (a.date ?? "9").localeCompare(b.date ?? "9"));
+  const past = mine.filter((s) => s.date && s.date < today).sort((a, b) => b.date!.localeCompare(a.date!));
+  return { group, groups, players, upcoming, past };
 }
 
 export default function GroupDetail({ loaderData }: Route.ComponentProps) {
-  const { group, groups, players, sessions } = loaderData;
+  const { group, groups, players, upcoming, past } = loaderData;
   const { profile } = useAppData();
   const { revalidate } = useRevalidator();
   const navigate = useNavigate();
@@ -40,19 +47,22 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
           <div className="flex items-center gap-4">
             <span className="size-12 rounded-2xl" style={{ background: group.color }} />
             <div>
-              <p className="eyebrow">{group.category || "Grupo"}</p>
+              <p className="eyebrow">{group.category && group.category !== group.name ? group.category : "Grupo"}</p>
               <h1 className="text-4xl font-bold md:text-5xl">{group.name}</h1>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="actions w-full sm:w-auto">
             <button className="btn-ghost" onClick={() => setEditing((x) => !x)}>
               Editar
             </button>
             <Link to={`/app/avisos?grupo=${group.id}`} className="btn-ghost">
               Mandar aviso
             </Link>
+            <Link to={`/app/tests?grupo=${group.id}`} className="btn-ghost">
+              Tests físicos
+            </Link>
             <Link to={`/app/sesiones/nueva?grupo=${group.id}`} className="btn-accent">
-              + Entrenamiento para el grupo
+              + Sesión
             </Link>
           </div>
         </header>
@@ -92,6 +102,7 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
                 <Link to={`/app/jugadores/${p.id}`} className="min-w-0 flex-1 font-semibold hover:underline">
                   {p.name} <span className="font-normal text-soft">{p.position && `· ${p.position}`}</span>
                 </Link>
+                <StatusBadge status={p.status} />
                 <button className="btn-icon" onClick={() => setMember(p.id, false)} aria-label={`Sacar a ${p.name} del grupo`}>
                   ✕
                 </button>
@@ -116,18 +127,33 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
           </Link>
         </section>
         <section>
-          <h2 className="mb-3 text-2xl font-bold">Entrenamientos asignados</h2>
-          {sessions.length ? (
+          <h2 className="mb-3 text-2xl font-bold">Lo que viene</h2>
+          {upcoming.length ? (
             <ul className="flex flex-col gap-3">
-              {sessions.map((s) => (
+              {upcoming.slice(0, 4).map((s) => (
                 <li key={s.id}>
                   <SessionRow s={s} groups={groups} players={players} />
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="rounded-2xl bg-white p-4 text-soft">Todavía no le asignaste entrenamientos a este grupo.</p>
+            <p className="rounded-2xl bg-white p-4 text-soft">No tiene nada planificado para los próximos días.</p>
           )}
+          {past.length > 0 && (
+            <>
+              <h2 className="mt-8 mb-3 text-2xl font-bold">Lo último</h2>
+              <ul className="flex flex-col gap-3">
+                {past.slice(0, 4).map((s) => (
+                  <li key={s.id}>
+                    <SessionRow s={s} groups={groups} players={players} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <Link to="/app/sesiones" className="mt-4 inline-block text-sm font-semibold text-rust">
+            Ver todas las sesiones
+          </Link>
         </section>
       </div>
     </div>

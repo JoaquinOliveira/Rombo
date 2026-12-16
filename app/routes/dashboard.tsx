@@ -3,25 +3,31 @@ import type { Route } from "./+types/dashboard";
 import { useAppData } from "./app-layout";
 import { Empty } from "~/components/bits";
 import { SessionRow } from "~/components/SessionRow";
+import { addDays, weekStart } from "~/lib/stats";
 import { getStore } from "~/lib/store";
-import { todayLocal } from "~/lib/util";
+import { formatDate, todayLocal } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
-  const [exercises, sessions, groups, players, logs, notices] = await Promise.all([store.listMyExercises(), store.listSessions(), store.listGroups(), store.listPlayers(), store.listLogs(), store.listNotices()]);
+  const [sessions, groups, players, logs, notices] = await Promise.all([store.listSessions(), store.listGroups(), store.listPlayers(), store.listLogs(), store.listNotices()]);
   const today = todayLocal();
   const taken = new Set(logs.filter((l) => l.date === today || l.source === "coach").map((l) => l.sessionId));
-  return { exerciseCount: exercises.length, sessions, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken] };
+  const monday = weekStart(today);
+  const thisWeek = sessions.filter((s) => s.date && s.date >= monday && s.date <= addDays(monday, 6));
+  const nextMatch = sessions.filter((s) => s.kind === "match" && s.date && s.date >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
+  const upcoming = sessions.filter((s) => s.date && s.date > today).sort((a, b) => a.date!.localeCompare(b.date!));
+  return { sessions, upcoming, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken], thisWeek: thisWeek.length, nextMatch };
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { profile } = useAppData();
-  const { exerciseCount, sessions, groups, players, notices, todays, taken } = loaderData;
+  const { sessions, upcoming, groups, players, notices, todays, taken, thisWeek, nextMatch } = loaderData;
   const first = profile.fullName.split(" ")[0];
+  const out = players.filter((p) => p.status === "injured").length;
   const stats = [
-    { v: exerciseCount, l: "ejercicios propios" },
-    { v: sessions.length, l: "sesiones armadas" },
-    { v: players.length, l: groups.length === 1 ? "jugadores en 1 grupo" : `jugadores en ${groups.length} grupos` },
+    { v: thisWeek, l: thisWeek === 1 ? "sesión esta semana" : "sesiones esta semana", to: "/app/sesiones" },
+    { v: players.length, l: groups.length === 1 ? "jugadores en 1 grupo" : `jugadores en ${groups.length} grupos`, to: "/app/grupos" },
+    { v: out, l: out === 1 ? "lesionado" : "lesionados", to: "/app/estadisticas" },
   ];
   return (
     <div className="flex flex-col gap-8">
@@ -30,13 +36,24 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         <h1 className="mt-3 text-4xl font-bold md:text-6xl">Hola, {first}.</h1>
         <p className="mt-3 max-w-xl text-lg text-paper/80">¿Qué entrenamos hoy?</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/app/sesiones/nueva" className="btn-accent">
+          <Link to="/app/sesiones/nueva" className="btn-accent w-full sm:w-auto">
             Armar la sesión de hoy
           </Link>
-          <Link to="/app/sesiones/nueva?tipo=gimnasio" className="btn border border-white/25 text-paper hover:border-white/60">
+          <Link to="/app/sesiones/nueva?tipo=gimnasio" className="btn w-full border border-white/25 text-paper hover:border-white/60 sm:w-auto">
             Armar una rutina de gimnasio
           </Link>
+          <Link to="/app/partidos/nuevo" className="btn w-full border border-white/25 text-paper hover:border-white/60 sm:w-auto">
+            Cargar un partido
+          </Link>
         </div>
+        {nextMatch && nextMatch.date !== todayLocal() && (
+          <p className="mt-5 text-sm text-paper/70">
+            Próximo partido:{" "}
+            <Link to={`/app/partidos/${nextMatch.id}`} className="font-semibold text-paper underline-offset-4 hover:underline">
+              vs {nextMatch.rival || "rival"}, {formatDate(nextMatch.date)}
+            </Link>
+          </p>
+        )}
       </section>
 
       {todays.length > 0 && (
@@ -48,7 +65,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                 <SessionRow s={s} groups={groups} players={players} />
                 {(s.groupIds.length > 0 || s.playerIds.length > 0) && (
                   <Link to={`/app/sesiones/${s.id}/asistencia`} className={taken.includes(s.id) ? "btn-ghost" : "btn-primary"}>
-                    {taken.includes(s.id) ? "Revisar asistencia" : "Tomar asistencia"}
+                    {s.kind === "match" ? (taken.includes(s.id) ? "Revisar convocados" : "Cargar convocados") : taken.includes(s.id) ? "Revisar asistencia" : "Tomar asistencia"}
                   </Link>
                 )}
               </li>
@@ -59,28 +76,35 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
 
       <section className="grid grid-cols-3 gap-3">
         {stats.map((s) => (
-          <div key={s.l} className="card">
+          <Link key={s.l} to={s.to} className="card hover:ring-2 hover:ring-sand">
             <p className="font-display text-4xl font-bold">{s.v}</p>
-            <p className="text-sm text-soft">{s.l}</p>
-          </div>
+            <p className="text-xs text-soft sm:text-sm">{s.l}</p>
+          </Link>
         ))}
       </section>
 
       <section>
         <div className="mb-3 flex items-end justify-between">
-          <h2 className="text-2xl font-bold">Últimas sesiones</h2>
+          <h2 className="text-2xl font-bold">Próximas sesiones</h2>
           <Link to="/app/sesiones" className="text-sm font-semibold text-rust">
             Ver todas
           </Link>
         </div>
-        {sessions.length ? (
+        {upcoming.length ? (
           <ul className="grid gap-3 md:grid-cols-2">
-            {sessions.slice(0, 4).map((s) => (
+            {upcoming.slice(0, 4).map((s) => (
               <li key={s.id}>
                 <SessionRow s={s} groups={groups} players={players} />
               </li>
             ))}
           </ul>
+        ) : sessions.length ? (
+          <Empty title="No hay nada planificado para los próximos días">
+            <Link to="/app/sesiones" className="font-semibold text-rust">
+              Mirá la semana
+            </Link>{" "}
+            y armá lo que viene.
+          </Empty>
         ) : (
           <Empty title="Todavía no armaste ninguna sesión">
             <Link to="/app/sesiones/nueva" className="font-semibold text-rust">
@@ -122,7 +146,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           <div>
             <p className="eyebrow">Seguimiento</p>
             <p className="mt-1 font-display text-xl font-bold">Estadísticas del plantel</p>
-            <p className="text-sm text-soft">Quién cumple, cómo viene la carga y qué te comentan.</p>
+            <p className="text-sm text-soft">Quién cumple, cómo viene la carga, partidos y lesionados.</p>
           </div>
           <span className="text-2xl" aria-hidden="true">→</span>
         </Link>

@@ -58,7 +58,7 @@ export default function GymEdit({ loaderData }: Route.ComponentProps) {
     <div className="flex flex-col gap-6">
       <div>
         <Link to="/app/gimnasio" className="text-sm font-semibold text-soft hover:text-ink">
-          ← Gimnasio
+          ← Biblioteca
         </Link>
         <h1 className="mt-3 text-4xl font-bold">{editing ? "Editar ejercicio" : "Nuevo ejercicio de gimnasio"}</h1>
       </div>

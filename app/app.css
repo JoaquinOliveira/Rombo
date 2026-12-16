@@ -74,3 +74,14 @@
     @apply border-ink bg-ink text-paper;
   }
 }
+
+/* Fila de botones: en el celular, grilla de 2 columnas del mismo ancho; el último ocupa todo si queda solo. */
+@utility actions {
+  @apply grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center;
+  & > * {
+    @apply w-full px-3 text-center text-[15px] leading-tight sm:w-auto sm:px-5 sm:text-base;
+  }
+  & > *:last-child:nth-child(odd) {
+    @apply col-span-2;
+  }
+}

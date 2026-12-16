@@ -21,7 +21,7 @@ export default function GymDetail({ loaderData }: Route.ComponentProps) {
   return (
     <article>
       <Link to="/app/gimnasio" className="text-sm font-semibold text-soft hover:text-ink">
-        ← Gimnasio
+        ← Biblioteca
       </Link>
       <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>

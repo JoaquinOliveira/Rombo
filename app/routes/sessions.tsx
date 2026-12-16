@@ -3,7 +3,8 @@ import { Link } from "react-router";
 import type { Route } from "./+types/sessions";
 import { Empty, PageHeader } from "~/components/bits";
 import { SessionRow } from "~/components/SessionRow";
-import { KindBadges } from "~/components/GymBits";
+import { SessionBadges } from "~/components/GymBits";
+import { sessionHref, VENUES } from "~/lib/session-text";
 import { addDays, sessionMinutes, weekStart } from "~/lib/stats";
 import { getStore } from "~/lib/store";
 import type { Group, TrainingSession } from "~/lib/types";
@@ -15,7 +16,7 @@ export async function clientLoader() {
   return { sessions, groups, players };
 }
 
-type Kind = "" | "field" | "gym";
+type Kind = "" | "field" | "gym" | "match";
 
 const DAY_NAMES = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const dayLabel = (iso: string) => {
@@ -62,10 +63,10 @@ function WeekView({ list, groups }: { list: TrainingSession[]; groups: Group[] }
                 </Link>
               </div>
               {items.map((s) => (
-                <Link key={s.id} to={`/app/sesiones/${s.id}`} className="rounded-xl bg-white p-2 text-sm shadow-sm hover:ring-2 hover:ring-sand">
-                  <KindBadges field={s.items.length > 0} gym={s.gym.length > 0} />
-                  <p className="mt-1 font-semibold leading-tight">{s.title || "Sesión"}</p>
-                  <p className="text-xs text-soft">{sessionMinutes(s)} min</p>
+                <Link key={s.id} to={sessionHref(s)} className="rounded-xl bg-white p-2 text-sm shadow-sm hover:ring-2 hover:ring-sand">
+                  <SessionBadges s={s} />
+                  <p className="mt-1 font-semibold leading-tight">{s.kind === "match" ? `vs ${s.rival || "rival"}` : s.title || "Sesión"}</p>
+                  <p className="text-xs text-soft">{s.kind === "match" ? s.result || (s.venue ? VENUES[s.venue] : "Partido") : `${sessionMinutes(s)} min`}</p>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {s.groupIds.map((g) => gById.get(g)).filter(Boolean).map((g) => (
                       <span key={g!.id} className="size-2.5 rounded-full" style={{ background: g!.color }} title={g!.name} />
@@ -87,12 +88,26 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
   const [kind, setKind] = useState<Kind>("");
   const [group, setGroup] = useState("");
   const [view, setView] = useState<"week" | "list">("week");
-  const list = sessions.filter((s) => (kind !== "field" || s.items.length > 0) && (kind !== "gym" || s.gym.length > 0) && (!group || s.groupIds.includes(group)));
+  const isMatch = (s: TrainingSession) => s.kind === "match";
+  const list = sessions.filter(
+    (s) =>
+      (kind !== "field" || (!isMatch(s) && s.items.length > 0)) &&
+      (kind !== "gym" || (!isMatch(s) && s.gym.length > 0)) &&
+      (kind !== "match" || isMatch(s)) &&
+      (!group || s.groupIds.includes(group)),
+  );
+  // En la lista: lo que viene arriba (lo más cercano primero), después lo que ya pasó y al final lo que no tiene fecha.
+  const today = todayLocal();
+  const rank = (s: TrainingSession) => (!s.date ? 2 : s.date >= today ? 0 : 1);
+  const ordered = [...list].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? a.date!.localeCompare(b.date!) : (b.date ?? "").localeCompare(a.date ?? "")));
   return (
     <div>
       <PageHeader eyebrow="Planificación" title="Sesiones">
+        <Link to="/app/partidos/nuevo" className="btn-ghost">
+          + Partido
+        </Link>
         <Link to="/app/sesiones/nueva?tipo=gimnasio" className="btn-ghost">
-          + Rutina de gimnasio
+          + Gimnasio
         </Link>
         <Link to="/app/sesiones/nueva" className="btn-accent">
           + Sesión de cancha
@@ -117,6 +132,7 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
               ["", "Todas"],
               ["field", "Con cancha"],
               ["gym", "Con gimnasio"],
+              ["match", "Partidos"],
             ] as [Kind, string][]
           ).map(([k, l]) => (
             <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
@@ -139,7 +155,7 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
         <WeekView list={list} groups={groups} />
       ) : list.length ? (
         <ul className="grid gap-3 md:grid-cols-2">
-          {list.map((s) => (
+          {ordered.map((s) => (
             <li key={s.id}>
               <SessionRow s={s} groups={groups} players={players} />
             </li>

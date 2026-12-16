@@ -43,6 +43,7 @@ export default function Portal({ loaderData }: Route.ComponentProps) {
               logs={portal.logs}
               exercises={new Map<string, Exercise>([...portal.exercises, ...BASE_EXERCISES].map((e) => [e.id, e]))}
               notices={portal.notices}
+              tests={portal.tests}
             />
             <p className="mt-6 rounded-2xl bg-paper-2 p-4 text-sm text-soft">
               Este link es solo tuyo: no lo compartas. Guardalo en la pantalla de inicio del celular (menú del navegador → “Agregar a pantalla de inicio”) para tenerlo a mano.

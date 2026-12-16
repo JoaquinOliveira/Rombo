@@ -27,7 +27,7 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; tit
         {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
         <h1 className="text-4xl font-bold leading-none md:text-5xl">{title}</h1>
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && <div className="actions w-full sm:w-auto">{children}</div>}
     </header>
   );
 }

@@ -31,7 +31,7 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
 
   return (
     <div>
-      <PageHeader eyebrow="Biblioteca" title="Ejercicios">
+      <PageHeader eyebrow="Tus ejercicios" title="Biblioteca">
         <Link to="/app/ejercicios/nuevo" className="btn-accent">
           + Crear ejercicio
         </Link>
@@ -51,7 +51,7 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
               {n}
             </button>
           ))}
-          <input className="field ml-auto max-w-xs" type="search" id="ex-q" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="field w-full sm:ml-auto sm:max-w-xs" type="search" id="ex-q" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Bloque">
           <button className="chip" aria-pressed={phase === ""} onClick={() => setPhase("")}>
@@ -77,7 +77,7 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
       </div>
 
       {list.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] sm:gap-4">
           {list.map((e) => (
             <ExerciseCard key={e.id} ex={e} />
           ))}

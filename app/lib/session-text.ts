@@ -58,3 +58,22 @@ export function sessionText(s: TextSession, byId: Map<string, Exercise>, groups:
   }
   return parts.join("\n\n");
 }
+
+/** A dónde lleva tocar una sesión: los partidos tienen su propia pantalla. */
+export const sessionHref = (s: { id: string; kind?: string }) => (s.kind === "match" ? `/app/partidos/${s.id}` : `/app/sesiones/${s.id}`);
+
+export const VENUES = { local: "Local", visitante: "Visitante", neutral: "Cancha neutral" } as const;
+
+/** "vs Rival FC · 2-1". */
+export function matchLine(s: { rival: string; venue: string; result: string }) {
+  return [`vs ${s.rival || "rival a definir"}`, s.venue ? VENUES[s.venue as keyof typeof VENUES] : "", s.result].filter(Boolean).join(" · ");
+}
+
+/** Ganado, empatado o perdido, a partir de "2-1". */
+export function matchOutcome(result: string): "G" | "E" | "P" | null {
+  const m = result.match(/^(\d+)\s*-\s*(\d+)$/);
+  if (!m) return null;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return a > b ? "G" : a === b ? "E" : "P";
+}

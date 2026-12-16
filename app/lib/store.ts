@@ -2,14 +2,15 @@ import { BASE_EXERCISES } from "./base-exercises";
 import { getSupabase, supabaseConfigured } from "./supabase";
 import { registerGymExercise, registerGymExercises, unregisterGymExercise } from "./gym";
 import { groupLimitMessage, PLANS, playerLimitMessage } from "./plans";
-import type { AppUser, Exercise, Group, GymExercise, Notice, PlanKey, Player, Profile, TrainingSession, WorkoutLog } from "./types";
+import type { AppUser, Exercise, FitnessTest, Group, GymExercise, Notice, PlanKey, Player, Profile, TrainingSession, WorkoutLog } from "./types";
 import { accessToken, nowIso, uid } from "./util";
 
 export type ProfileInput = Omit<Profile, "id" | "createdAt" | "updatedAt" | "plan" | "acceptedTermsAt">;
 export type ExerciseInput = Omit<Exercise, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
 export type SessionInput = Omit<TrainingSession, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
 export type GroupInput = Pick<Group, "name" | "category" | "color"> & { id?: string };
-export type PlayerInput = Pick<Player, "name" | "position" | "notes" | "groupIds"> & { id?: string };
+export type PlayerInput = Pick<Player, "name" | "position" | "notes" | "groupIds"> & Partial<Pick<Player, "status" | "statusNote" | "statusSince">> & { id?: string };
+export type TestInput = Pick<FitnessTest, "playerId" | "date" | "test" | "value">;
 export type LogInput = Omit<WorkoutLog, "id" | "ownerId" | "createdAt" | "updatedAt" | "source"> & { id?: string };
 export type NoticeInput = Pick<Notice, "body" | "groupIds">;
 export type GymExerciseInput = Omit<GymExercise, "id" | "ownerId"> & { id?: string };
@@ -25,17 +26,28 @@ export interface Portal {
   exercises: Exercise[];
   gymExercises: GymExercise[];
   notices: Notice[];
+  tests: FitnessTest[];
 }
 
 const fillProfile = (p: Profile): Profile => ({ ...p, plan: p.plan ?? "free", acceptedTermsAt: p.acceptedTermsAt ?? null });
 const fillPlayer = (p: Player & { inviteCode?: string; linkedUserId?: string | null }): Player => {
   const { inviteCode: _c, linkedUserId: _l, ...rest } = p;
-  return { ...rest, accessToken: p.accessToken || accessToken(), lastSeenAt: p.lastSeenAt ?? null };
+  return { ...rest, accessToken: p.accessToken || accessToken(), lastSeenAt: p.lastSeenAt ?? null, status: p.status ?? "ok", statusNote: p.statusNote ?? "", statusSince: p.statusSince ?? null };
 };
-const fillLog = (l: WorkoutLog): WorkoutLog => ({ ...l, source: l.source ?? "player", work: l.work ?? {} });
+const fillLog = (l: WorkoutLog): WorkoutLog => ({ ...l, source: l.source ?? "player", work: l.work ?? {}, goals: l.goals ?? null, injured: l.injured ?? false });
 
 /** Completa los campos que no tenían las sesiones guardadas antes del gimnasio y los grupos. */
-const fillSession = (s: TrainingSession): TrainingSession => ({ ...s, gym: s.gym ?? [], period: s.period ?? "", groupIds: s.groupIds ?? [], playerIds: s.playerIds ?? [] });
+const fillSession = (s: TrainingSession): TrainingSession => ({
+  ...s,
+  gym: s.gym ?? [],
+  period: s.period ?? "",
+  groupIds: s.groupIds ?? [],
+  playerIds: s.playerIds ?? [],
+  kind: s.kind ?? "training",
+  rival: s.rival ?? "",
+  venue: s.venue ?? "",
+  result: s.result ?? "",
+});
 
 /** Todo lo que la app necesita guardar o leer. Hay dos versiones: Supabase (real) y demo (en el navegador). */
 export interface Store {
@@ -61,8 +73,8 @@ export interface Store {
   /** Registros de entrenamiento de todos mis jugadores. */
   listLogs(): Promise<WorkoutLog[]>;
   saveLog(l: LogInput): Promise<WorkoutLog>;
-  /** Asistencia: guarda varios registros de una vez. */
-  saveLogs(l: LogInput[]): Promise<void>;
+  /** Asistencia: guarda varios registros de una vez. Sin conexión quedan en el teléfono ("queued") y se suben solos. */
+  saveLogs(l: LogInput[]): Promise<"saved" | "queued">;
   deleteLog(id: string): Promise<void>;
   /** Cambia el link personal (el anterior deja de andar). */
   renewAccessToken(id: string): Promise<Player>;
@@ -77,6 +89,10 @@ export interface Store {
   listGymExercises(): Promise<GymExercise[]>;
   saveGymExercise(e: GymExerciseInput): Promise<GymExercise>;
   deleteGymExercise(id: string): Promise<void>;
+  /** Tests físicos de todos mis jugadores. */
+  listTests(): Promise<FitnessTest[]>;
+  saveTests(list: TestInput[]): Promise<void>;
+  deleteTest(id: string): Promise<void>;
   /** Lado jugador, sin cuenta y solo lectura: lo que ve con su link. null si el link no existe. */
   playerPortal(token: string): Promise<Portal | null>;
 }
@@ -98,6 +114,7 @@ interface DemoData {
   logs: WorkoutLog[];
   notices: Notice[];
   gymExercises: GymExercise[];
+  tests: FitnessTest[];
 }
 
 function readDemo(): DemoData {
@@ -108,6 +125,7 @@ function readDemo(): DemoData {
         groups: [],
         notices: [],
         gymExercises: [],
+        tests: [],
         ...d,
         logs: (d.logs ?? []).map(fillLog),
         profile: d.profile ? fillProfile(d.profile) : null,
@@ -115,7 +133,7 @@ function readDemo(): DemoData {
         players: (d.players ?? []).map(fillPlayer),
       };
   } catch {}
-  return { user: null, profile: null, exercises: [], sessions: [], groups: [], players: [], logs: [], notices: [], gymExercises: [] };
+  return { user: null, profile: null, exercises: [], sessions: [], groups: [], players: [], logs: [], notices: [], gymExercises: [], tests: [] };
 }
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name, "es");
@@ -226,6 +244,9 @@ const demoStore: Store = {
       groupIds: p.groupIds,
       accessToken: prev?.accessToken ?? accessToken(),
       lastSeenAt: prev?.lastSeenAt ?? null,
+      status: p.status ?? prev?.status ?? "ok",
+      statusNote: p.statusNote ?? prev?.statusNote ?? "",
+      statusSince: p.statusSince !== undefined ? p.statusSince : (prev?.statusSince ?? null),
       id: prev?.id ?? uid(),
       ownerId: d.user?.id ?? "",
       createdAt: prev?.createdAt ?? now,
@@ -240,6 +261,7 @@ const demoStore: Store = {
     d.players = d.players.filter((x) => x.id !== id);
     d.sessions = d.sessions.map((s) => ({ ...s, playerIds: s.playerIds.filter((p) => p !== id) }));
     d.logs = d.logs.filter((x) => x.playerId !== id);
+    d.tests = d.tests.filter((x) => x.playerId !== id);
     writeDemo(d);
   },
   async listLogs() {
@@ -252,6 +274,7 @@ const demoStore: Store = {
   async saveLogs(list) {
     const d = readDemo();
     for (const l of list) demoPutLog(d, l, "coach");
+    return "saved";
   },
   async deleteLog(id) {
     const d = readDemo();
@@ -308,6 +331,20 @@ const demoStore: Store = {
     writeDemo(d);
     unregisterGymExercise(id);
   },
+  async listTests() {
+    return [...readDemo().tests].sort((a, b) => a.date.localeCompare(b.date));
+  },
+  async saveTests(list) {
+    const d = readDemo();
+    const now = nowIso();
+    d.tests = [...d.tests, ...list.map((t) => ({ ...t, id: uid(), ownerId: d.user?.id ?? "", createdAt: now }))];
+    writeDemo(d);
+  },
+  async deleteTest(id) {
+    const d = readDemo();
+    d.tests = d.tests.filter((t) => t.id !== id);
+    writeDemo(d);
+  },
   async playerPortal(token) {
     const d = readDemo();
     const player = d.players.find((p) => p.accessToken === token);
@@ -327,6 +364,7 @@ const demoStore: Store = {
       logs: d.logs.filter((l) => l.playerId === player.id),
       exercises: d.exercises.filter((e) => exIds.has(e.id)),
       gymExercises: d.gymExercises.filter((e) => gymIds.has(e.id)),
+      tests: d.tests.filter((t) => t.playerId === player.id),
       notices: d.notices.filter((n) => n.createdAt > monthAgo && (!n.groupIds.length || n.groupIds.some((g) => player.groupIds.includes(g)))).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     };
   },
@@ -399,6 +437,10 @@ const toSession = (r: Row): TrainingSession => ({
   period: r.period ?? "",
   groupIds: r.group_ids ?? [],
   playerIds: r.player_ids ?? [],
+  kind: r.kind ?? "training",
+  rival: r.rival ?? "",
+  venue: r.venue ?? "",
+  result: r.result ?? "",
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -414,6 +456,9 @@ const toPlayer = (r: Row): Player => ({
   groupIds: r.group_ids ?? [],
   accessToken: r.access_token ?? "",
   lastSeenAt: r.last_seen_at ?? null,
+  status: r.status ?? "ok",
+  statusNote: r.status_note ?? "",
+  statusSince: r.status_since ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -430,6 +475,8 @@ const toLog = (r: Row): WorkoutLog => ({
   notes: r.notes ?? "",
   loads: r.loads ?? {},
   work: r.work ?? {},
+  goals: r.goals ?? null,
+  injured: r.injured ?? false,
   source: r.source ?? "player",
   createdAt: r.created_at,
   updatedAt: r.updated_at,
@@ -446,7 +493,11 @@ const logRow = (l: LogInput) => ({
   notes: l.notes,
   loads: l.loads,
   work: l.work,
+  goals: l.goals,
+  injured: l.injured,
 });
+
+const toTest = (r: Row): FitnessTest => ({ id: r.id, ownerId: r.owner_id, playerId: r.player_id, date: r.date, test: r.test, value: Number(r.value), createdAt: r.created_at });
 
 const toNotice = (r: Row): Notice => ({ id: r.id, ownerId: r.owner_id, body: r.body, groupIds: r.group_ids ?? [], createdAt: r.created_at });
 
@@ -471,21 +522,118 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data;
 }
 
+/* Sin conexión: lo último leído queda guardado en el teléfono y la asistencia espera para subirse. */
+const CACHE = "rombo.cache.";
+const LAST_USER = "rombo.lastUser";
+const OUTBOX = "rombo.outbox.";
+
+const isOffline = (e: unknown) => (typeof navigator !== "undefined" && navigator.onLine === false) || /fetch|network|load failed/i.test(e instanceof Error ? e.message : String(e));
+
+function readJson<T>(key: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") as T | null;
+  } catch {
+    return null;
+  }
+}
+function writeJson(key: string, v: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {}
+}
+
+async function sessionUser(): Promise<AppUser | null> {
+  const { data } = await getSupabase().auth.getSession();
+  const u = data.session?.user;
+  if (u) {
+    const user = { id: u.id, email: u.email ?? null };
+    writeJson(LAST_USER, user);
+    return user;
+  }
+  // Sin señal el token no se puede renovar: seguimos con el último usuario para mostrar lo guardado.
+  return typeof navigator !== "undefined" && navigator.onLine === false ? readJson<AppUser>(LAST_USER) : null;
+}
+
 async function requireUserId() {
-  const { data } = await getSupabase().auth.getUser();
-  if (!data.user) throw new Error("No hay sesión iniciada.");
-  return data.user.id;
+  const u = await sessionUser();
+  if (!u) throw new Error("No hay sesión iniciada.");
+  return u.id;
+}
+
+async function cacheKey(name: string) {
+  return CACHE + ((await sessionUser())?.id ?? "anon") + "." + name;
+}
+
+async function cached<T>(name: string, run: () => Promise<T>): Promise<T> {
+  const key = await cacheKey(name);
+  try {
+    const v = await run();
+    writeJson(key, v);
+    return v;
+  } catch (e) {
+    const saved = isOffline(e) ? readJson<T>(key) : null;
+    if (saved !== null) return saved;
+    throw e;
+  }
+}
+
+/** Asistencias que esperan conexión para subirse. */
+export async function pendingUploads(): Promise<number> {
+  const u = await sessionUser().catch(() => null);
+  return u ? (readJson<LogInput[][]>(OUTBOX + u.id) ?? []).length : 0;
+}
+
+const outboxChanged = () => typeof window !== "undefined" && window.dispatchEvent(new Event("rombo-outbox"));
+
+/** Intenta subir lo que quedó guardado sin conexión. Devuelve cuántas asistencias subió. */
+export async function flushOutbox(): Promise<number> {
+  const u = await sessionUser().catch(() => null);
+  if (!u) return 0;
+  const key = OUTBOX + u.id;
+  const queue = readJson<LogInput[][]>(key) ?? [];
+  let sent = 0;
+  while (queue.length) {
+    try {
+      check(await getSupabase().from("workout_logs").upsert(queue[0]!.map(logRow), { onConflict: "session_id,player_id" }));
+    } catch {
+      break;
+    }
+    queue.shift();
+    sent++;
+    writeJson(key, queue);
+  }
+  if (sent) outboxChanged();
+  return sent;
+}
+
+async function queueLogs(list: LogInput[]) {
+  const u = await requireUserId();
+  writeJson(OUTBOX + u, [...(readJson<LogInput[][]>(OUTBOX + u) ?? []), list]);
+  // Que lo guardado se vea enseguida en la app, aunque todavía no haya subido.
+  const key = await cacheKey("listLogs");
+  const logs = readJson<WorkoutLog[]>(key) ?? [];
+  const now = nowIso();
+  const fresh = list.map((l): WorkoutLog => {
+    const prev = logs.find((x) => x.sessionId === l.sessionId && x.playerId === l.playerId);
+    return { ...l, id: prev?.id ?? "pendiente-" + uid(), ownerId: u, source: prev?.source ?? "coach", createdAt: prev?.createdAt ?? now, updatedAt: now };
+  });
+  const keys = new Set(list.map((l) => l.sessionId + l.playerId));
+  writeJson(key, [...fresh, ...logs.filter((x) => !keys.has(x.sessionId + x.playerId))]);
+  outboxChanged();
 }
 
 const supabaseStore: Store = {
   mode: "supabase",
   async getUser() {
-    const { data } = await getSupabase().auth.getSession();
-    const u = data.session?.user;
-    return u ? { id: u.id, email: u.email ?? null } : null;
+    return sessionUser();
   },
   async signOut() {
+    const u = await sessionUser().catch(() => null);
     await getSupabase().auth.signOut();
+    try {
+      localStorage.removeItem(LAST_USER);
+      for (const k of Object.keys(localStorage)) if (u && k.startsWith(CACHE + u.id)) localStorage.removeItem(k);
+    } catch {}
   },
   async getProfile() {
     const id = await requireUserId();
@@ -541,8 +689,14 @@ const supabaseStore: Store = {
     return (r ?? []).map(toSession);
   },
   async getSession(id) {
-    const r = check(await getSupabase().from("sessions").select("*").eq("id", id).maybeSingle());
-    return r ? toSession(r) : null;
+    try {
+      const r = check(await getSupabase().from("sessions").select("*").eq("id", id).maybeSingle());
+      return r ? toSession(r) : null;
+    } catch (e) {
+      const list = isOffline(e) ? readJson<TrainingSession[]>(await cacheKey("listSessions")) : null;
+      if (list) return list.find((s) => s.id === id) ?? null;
+      throw e;
+    }
   },
   async saveSession(s) {
     const owner = await requireUserId();
@@ -558,6 +712,10 @@ const supabaseStore: Store = {
       period: s.period,
       group_ids: s.groupIds,
       player_ids: s.playerIds,
+      kind: s.kind,
+      rival: s.rival,
+      venue: s.venue,
+      result: s.result,
     };
     const r = check(await getSupabase().from("sessions").upsert(row).select().single());
     return toSession(r);
@@ -589,7 +747,17 @@ const supabaseStore: Store = {
     const r = check(
       await getSupabase()
         .from("players")
-        .upsert({ ...(p.id ? { id: p.id } : {}), owner_id: owner, name: p.name, position: p.position, notes: p.notes, group_ids: p.groupIds })
+        .upsert({
+          ...(p.id ? { id: p.id } : {}),
+          owner_id: owner,
+          name: p.name,
+          position: p.position,
+          notes: p.notes,
+          group_ids: p.groupIds,
+          ...(p.status !== undefined ? { status: p.status } : {}),
+          ...(p.statusNote !== undefined ? { status_note: p.statusNote } : {}),
+          ...(p.statusSince !== undefined ? { status_since: p.statusSince } : {}),
+        })
         .select()
         .single(),
     );
@@ -609,8 +777,15 @@ const supabaseStore: Store = {
     return toLog(r);
   },
   async saveLogs(list) {
-    if (!list.length) return;
-    check(await getSupabase().from("workout_logs").upsert(list.map(logRow), { onConflict: "session_id,player_id" }));
+    if (!list.length) return "saved";
+    try {
+      check(await getSupabase().from("workout_logs").upsert(list.map(logRow), { onConflict: "session_id,player_id" }));
+      return "saved";
+    } catch (e) {
+      if (!isOffline(e)) throw e;
+      await queueLogs(list);
+      return "queued";
+    }
   },
   async deleteLog(id) {
     check(await getSupabase().from("workout_logs").delete().eq("id", id));
@@ -667,6 +842,18 @@ const supabaseStore: Store = {
     check(await getSupabase().from("gym_exercises").delete().eq("id", id));
     unregisterGymExercise(id);
   },
+  async listTests() {
+    const id = await requireUserId();
+    return (check(await getSupabase().from("fitness_tests").select("*").eq("owner_id", id).order("date")) ?? []).map(toTest);
+  },
+  async saveTests(list) {
+    if (!list.length) return;
+    const owner = await requireUserId();
+    check(await getSupabase().from("fitness_tests").insert(list.map((t) => ({ owner_id: owner, player_id: t.playerId, date: t.date, test: t.test, value: t.value }))));
+  },
+  async deleteTest(id) {
+    check(await getSupabase().from("fitness_tests").delete().eq("id", id));
+  },
   async playerPortal(token) {
     const r = check(await getSupabase().rpc("player_portal", { p_token: token })) as Row | null;
     if (!r) return null;
@@ -682,9 +869,20 @@ const supabaseStore: Store = {
       exercises: (r.exercises ?? []).map(toExercise),
       gymExercises: (r.gym_exercises ?? []).map(toGym),
       notices: (r.notices ?? []).map(toNotice),
+      tests: (r.tests ?? []).map(toTest),
     };
   },
 };
+
+// Lo que se lee queda guardado para abrir la app sin señal (en la cancha).
+for (const k of ["getProfile", "listMyExercises", "listSessions", "listGroups", "listPlayers", "listLogs", "listNotices", "listGymExercises", "listTests"] as const) {
+  const run = (supabaseStore[k] as () => Promise<unknown>).bind(supabaseStore);
+  (supabaseStore as unknown as Record<string, () => Promise<unknown>>)[k] = async () => {
+    const v = await cached(k, run);
+    if (k === "listGymExercises") registerGymExercises(v as GymExercise[]);
+    return v;
+  };
+}
 
 /** Devuelve la versión del almacenamiento que corresponde a este navegador. */
 export function getStore(): Store {

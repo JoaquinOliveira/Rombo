@@ -6,6 +6,10 @@ App para entrenadores de fútbol, de cancha y de gimnasio:
 - Sesiones de cancha, gimnasio o las dos, con vista semanal, asignadas a grupos o jugadores sueltos.
 - **Link personal para cada jugador** (`/p/…`): sin cuenta ni descarga, ve su plan, los avisos, su historial y su progreso (solo lectura).
 - **Asistencia**: el entrenador confirma quién vino, cuánto costó y cuánto levantó cada uno. Es el único que registra.
+- **Partidos**: rival, condición y resultado; convocados con minutos, esfuerzo y goles.
+- **Lesionados**: estado por jugador (disponible, lesionado, vuelta progresiva). No cuenta como falta ni dispara alertas.
+- **Tests físicos** (salto, sprints, 5-0-5, Yo-Yo, 1RM) con evolución por jugador.
+- Exportar a Excel (CSV) y PDF. Funciona **sin señal**: abre con lo último cargado y la asistencia se sube al volver la conexión.
 - Avisos a los grupos, estadísticas de cumplimiento y carga. Por ahora es gratis (hasta 5 equipos y 150 jugadores por cuenta).
 
 ## Tecnología

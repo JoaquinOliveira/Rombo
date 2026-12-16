@@ -49,7 +49,7 @@ const ok = (cond, msg) => {
   await p.waitForURL(/\/app$/);
   ok(!!(await demo()).profile.acceptedTermsAt, "guarda la aceptación de términos");
 
-  // Plan Gratis: 1 equipo.
+  // Grupos: hoy es gratis, se pueden armar varios.
   await p.goto(U + "/app/grupos");
   await p.click("text=+ Nuevo grupo");
   await p.fill("#group-name", "Sub-12 A");
@@ -59,8 +59,8 @@ const ok = (cond, msg) => {
   await p.click("text=+ Nuevo grupo");
   await p.fill("#group-name", "Quinta");
   await p.click("form button.btn-primary");
-  ok(await seen("[role=alert]:has-text('1 equipo')"), "el plan Gratis frena el segundo equipo");
-  await p.click("text=Cancelar").catch(() => {});
+  await p.waitForSelector("a:has-text('Quinta')");
+  ok((await p.locator("[role=alert]").count()) === 0, "deja armar un segundo grupo");
   for (const name of ["Juan Pérez", "Tomás Gómez", "Lucas Díaz"]) {
     if (await seen("text=+ Agregar jugador")) await p.click("text=+ Agregar jugador");
     await p.fill("#player-name", name);
@@ -70,7 +70,7 @@ const ok = (cond, msg) => {
     await p.waitForSelector(`a:has-text('${name}')`);
   }
   const d1 = await demo();
-  const gid = d1.groups[0].id;
+  const gid = d1.groups.find((g) => g.name === "Sub-12 A").id;
   const juan = d1.players.find((x) => x.name === "Juan Pérez");
   const lucas = d1.players.find((x) => x.name === "Lucas Díaz");
   ok(d1.players.length === 3 && d1.players.every((x) => x.groupIds.includes(gid)), "3 jugadores en el grupo");
@@ -168,16 +168,42 @@ const ok = (cond, msg) => {
   await p.goto(link);
   ok(await seen("text=Este link no anda"), "el link viejo deja de andar");
 
-  // Plan: al pasar a Entrenador entra el segundo equipo.
-  await p.goto(U + "/app/plan");
-  ok(await seen("text=1 de 1"), "el plan muestra 1 de 1 equipos");
-  await p.click("button:has-text('Probar este plan') >> nth=0");
-  await p.goto(U + "/app/grupos");
-  await p.click("text=+ Nuevo grupo");
-  await p.fill("#group-name", "Quinta");
-  await p.click("form button.btn-primary");
-  await p.waitForSelector("a:has-text('Quinta')");
-  ok(true, "con plan Entrenador entra el segundo equipo");
+  // Partido: se crea, se cargan convocados con minutos y goles.
+  await p.goto(U + "/app/partidos/nuevo");
+  await p.fill("#match-rival", "Club Rival");
+  await p.click(`button:has-text('Sub-12 A')`);
+  await p.fill("#match-ours", "2");
+  await p.fill("#match-theirs", "1");
+  await p.click("text=Guardar partido");
+  await p.waitForURL(/\/app\/partidos\/[^n]/);
+  const match = (await demo()).sessions.find((x) => x.kind === "match");
+  ok(match && match.rival === "Club Rival" && match.result === "2-1", "guarda el partido con resultado");
+  await p.click("text=Cargar convocados");
+  await p.waitForSelector("text=Jugaron 0 de 3");
+  await p.click("[aria-label^='Juan Pérez:']");
+  await p.selectOption("#att-rpe-all", "8");
+  await p.click(`[data-player="${juan.id}"] >> text=Juan Pérez`);
+  await p.fill(`#goals-${juan.id}`, "1");
+  await p.click("text=Guardar convocados");
+  await p.waitForURL(/\/app\/partidos\/[^/]+$/);
+  const ml = (await demo()).logs.filter((l) => l.sessionId === match.id);
+  ok(ml.length === 3 && ml.find((l) => l.playerId === juan.id)?.goals === 1 && ml.filter((l) => l.done).length === 1, "convocados: jugó Juan con 1 gol");
+
+  // Lesionado: no cuenta como falta y aparece en su ficha.
+  await p.goto(`${U}/app/jugadores/${lucas.id}`);
+  await p.click("[role=radio]:has-text('Lesionado')");
+  await p.fill("#status-note", "Esguince de tobillo");
+  await p.click("text=Guardar estado");
+  await p.waitForSelector("text=Estado guardado");
+  ok((await demo()).players.find((x) => x.id === lucas.id).status === "injured", "marca al jugador lesionado");
+
+  // Tests físicos.
+  await p.goto(U + "/app/tests");
+  await p.fill(`#test-${juan.id}`, "38,5");
+  await p.click("button:has-text('Guardar 1 resultado')");
+  await p.waitForTimeout(500);
+  const tt = (await demo()).tests || [];
+  ok(tt.length === 1 && tt[0].value === 38.5 && tt[0].test === "cmj", "guarda el resultado del test");
 
   // Legales.
   for (const path of ["/terminos", "/privacidad"]) {

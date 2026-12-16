@@ -98,6 +98,9 @@ export interface RoutineItem {
   load: string;
 }
 
+export type SessionKind = "training" | "match";
+export type Venue = "" | "local" | "visitante" | "neutral";
+
 /**
  * Un entrenamiento puede tener parte de cancha, parte de gimnasio o las dos,
  * y se asigna a grupos enteros y/o a jugadores sueltos.
@@ -115,6 +118,13 @@ export interface TrainingSession {
   gym: RoutineItem[];
   /** Momento de la temporada (para el gimnasio). */
   period: string;
+  /** Entrenamiento o partido. */
+  kind: SessionKind;
+  /** Solo partidos. */
+  rival: string;
+  venue: Venue;
+  /** "2-1": goles propios primero. */
+  result: string;
   groupIds: string[];
   playerIds: string[];
   createdAt: string;
@@ -131,6 +141,8 @@ export interface Group {
   updatedAt: string;
 }
 
+export type PlayerStatus = "ok" | "injured" | "return";
+
 export interface Player {
   id: string;
   ownerId: string;
@@ -142,6 +154,11 @@ export interface Player {
   accessToken: string;
   /** Última vez que abrió su link. */
   lastSeenAt: string | null;
+  /** Disponible, lesionado o en vuelta progresiva. */
+  status: PlayerStatus;
+  /** "Desgarro isquio derecho". Lo ve el jugador. */
+  statusNote: string;
+  statusSince: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -163,6 +180,10 @@ export interface WorkoutLog {
   loads: Record<string, string>;
   /** Series y repeticiones que hizo en cada ejercicio de gimnasio (clave: uid del ítem). */
   work: Record<string, { sets: number | null; reps: string }>;
+  /** Goles en el partido. */
+  goals: number | null;
+  /** No vino porque estaba lesionado: no cuenta como falta. */
+  injured: boolean;
   /** Quién lo cargó: el jugador desde su link o el entrenador (asistencia). */
   source: "player" | "coach";
   createdAt: string;
@@ -198,5 +219,17 @@ export interface Notice {
   body: string;
   /** Vacío = para todos sus jugadores. */
   groupIds: string[];
+  createdAt: string;
+}
+
+/** Resultado de un test físico (salto, sprint…). */
+export interface FitnessTest {
+  id: string;
+  ownerId: string;
+  playerId: string;
+  date: string;
+  /** Clave del test (ver lib/tests). */
+  test: string;
+  value: number;
   createdAt: string;
 }

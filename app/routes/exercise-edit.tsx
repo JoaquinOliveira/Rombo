@@ -65,7 +65,7 @@ export default function ExerciseEdit() {
   return (
     <div>
       <Link to={editing ? `/app/ejercicios/${input.id}` : "/app/ejercicios"} className="text-sm font-semibold text-soft hover:text-ink">
-        ← {editing ? "Volver al ejercicio" : "Ejercicios"}
+        ← {editing ? "Volver al ejercicio" : "Biblioteca"}
       </Link>
       <div className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>

@@ -1,8 +1,9 @@
-import { Link, NavLink, Outlet, redirect, useRouteLoaderData } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, NavLink, Outlet, redirect, useLocation, useRevalidator, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/app-layout";
 import { Avatar } from "~/components/bits";
 import { Wordmark } from "~/components/Logo";
-import { ensureGym, getStore } from "~/lib/store";
+import { ensureGym, flushOutbox, getStore, pendingUploads } from "~/lib/store";
 import type { AppUser, Profile } from "~/lib/types";
 import { cx } from "~/lib/util";
 
@@ -22,8 +23,7 @@ export function useAppData() {
 
 const NAV = [
   { to: "/app", label: "Inicio", end: true, icon: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" },
-  { to: "/app/ejercicios", label: "Ejercicios", end: false, icon: "M12 2l10 10-10 10L2 12z" },
-  { to: "/app/gimnasio", label: "Gimnasio", end: false, icon: "M2 12h2M20 12h2M6 7v10M18 7v10M4 9v6M20 9v6M6 12h12" },
+  { to: "/app/ejercicios", label: "Biblioteca", end: false, icon: "M12 2l10 10-10 10L2 12z", also: "/app/gimnasio" },
   { to: "/app/sesiones", label: "Sesiones", end: false, icon: "M5 4h14v17H5zM8 9h8M8 13h8M8 17h5" },
   { to: "/app/estadisticas", label: "Estadísticas", end: false, icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
   { to: "/app/avisos", label: "Avisos", end: false, icon: "M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 010 6M19 6a8 8 0 010 12" },
@@ -39,21 +39,57 @@ function Icon({ d }: { d: string }) {
   );
 }
 
+/** Sin señal: avisa que se ve lo último guardado y cuántas asistencias faltan subir. Al volver la señal, las sube. */
+function ConnectionBar() {
+  const [online, setOnline] = useState(true);
+  const [pending, setPending] = useState(0);
+  const { revalidate } = useRevalidator();
+  useEffect(() => {
+    const count = () => void pendingUploads().then(setPending);
+    const sync = async () => {
+      setOnline(navigator.onLine);
+      if (navigator.onLine && (await flushOutbox())) revalidate();
+      count();
+    };
+    void sync();
+    const off = () => setOnline(false);
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", off);
+    window.addEventListener("rombo-outbox", count);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", off);
+      window.removeEventListener("rombo-outbox", count);
+    };
+  }, [revalidate]);
+  if (online && !pending) return null;
+  return (
+    <div className={cx("px-4 py-1.5 text-center text-sm font-medium print:hidden", online ? "bg-gold text-ink" : "bg-ink text-paper")} role="status">
+      {online
+        ? `Subiendo ${pending === 1 ? "1 asistencia guardada" : `${pending} asistencias guardadas`} sin señal…`
+        : `Sin señal: ves lo último que cargaste. La asistencia se guarda en el teléfono y se sube sola${pending ? ` (${pending} por subir)` : ""}.`}
+    </div>
+  );
+}
+
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { profile, mode } = loaderData;
+  const { pathname } = useLocation();
+  const active = (n: (typeof NAV)[number], isActive: boolean) => isActive || (!!n.also && pathname.startsWith(n.also));
   return (
-    <div className="min-h-dvh pb-24 md:pb-0">
+    <div className="min-h-dvh pb-24 md:pb-0 print:pb-0">
       {mode === "demo" && (
-        <div className="bg-gold px-4 py-1.5 text-center text-sm font-medium text-ink">Modo demo: lo que armes se guarda solo en este navegador.</div>
+        <div className="bg-gold px-4 py-1.5 text-center text-sm font-medium text-ink print:hidden">Modo demo: lo que armes se guarda solo en este navegador.</div>
       )}
-      <header className="sticky top-0 z-20 border-b border-sand bg-paper/90 backdrop-blur">
+      {mode === "supabase" && <ConnectionBar />}
+      <header className="sticky top-0 z-20 border-b border-sand bg-paper/90 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
           <NavLink to="/app" aria-label="Inicio">
             <Wordmark />
           </NavLink>
           <nav className="ml-4 hidden gap-1 md:flex" aria-label="Principal">
             {NAV.filter((n) => n.to !== "/app/perfil").map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("rounded-lg px-3 py-2 font-medium", isActive ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("rounded-lg px-3 py-2 font-medium", active(n, isActive) ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
                 {n.label}
               </NavLink>
             ))}
@@ -67,7 +103,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
       <main className="mx-auto max-w-6xl px-4 py-6 md:py-10">
         <Outlet />
       </main>
-      <footer className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 pb-8 text-xs text-mute">
+      <footer className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 pb-8 text-xs text-mute print:hidden">
         <Link to="/terminos" className="hover:text-ink">
           Términos
         </Link>
@@ -75,9 +111,9 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
           Privacidad
         </Link>
       </footer>
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Principal">
-        {NAV.filter((n) => n.to !== "/app/gimnasio" && n.to !== "/app/perfil" && n.to !== "/app/avisos").map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium", isActive ? "text-ink" : "text-mute")}>
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden" aria-label="Principal">
+        {NAV.filter((n) => n.to !== "/app/perfil" && n.to !== "/app/avisos").map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium", active(n, isActive) ? "text-ink" : "text-mute")}>
             <Icon d={n.icon} />
             {n.to === "/app/estadisticas" ? "Datos" : n.label}
           </NavLink>

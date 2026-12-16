@@ -2,7 +2,8 @@ import { gymById, routineMinutes } from "./gym";
 import type { Player, TrainingSession, WorkoutLog } from "./types";
 
 /** Minutos planificados de un entrenamiento (cancha + gimnasio). */
-export const sessionMinutes = (s: Pick<TrainingSession, "items" | "gym">) => s.items.reduce((t, i) => t + i.minutes, 0) + routineMinutes(s.gym);
+export const sessionMinutes = (s: Pick<TrainingSession, "items" | "gym"> & { kind?: TrainingSession["kind"] }) =>
+  s.kind === "match" ? 90 : s.items.reduce((t, i) => t + i.minutes, 0) + routineMinutes(s.gym);
 
 /** Entrenamientos que le llegan a un jugador: los suyos y los de sus grupos. */
 export function sessionsFor(player: Pick<Player, "id" | "groupIds">, sessions: TrainingSession[]) {
@@ -62,14 +63,21 @@ export interface PlayerStats {
   streak: number;
   lastLog: WorkoutLog | null;
   pending: TrainingSession[];
+  /** Partidos jugados, minutos y goles (todos los cargados). */
+  matches: { played: number; minutes: number; goals: number };
+  status: Player["status"];
 }
 
 export function playerStats(player: Player, sessions: TrainingSession[], logs: WorkoutLog[], today: string): PlayerStats {
   const mine = sessionsFor(player, sessions);
   const myLogs = logs.filter((l) => l.playerId === player.id);
   const doneIds = new Set(myLogs.filter((l) => l.done).map((l) => l.sessionId));
+  // Faltar estando lesionado no cuenta, y los partidos no son entrenamientos.
+  const excused = new Set(myLogs.filter((l) => l.injured).map((l) => l.sessionId));
   const from = addDays(today, -27);
-  const window = mine.filter((s) => s.date && s.date >= from && s.date <= today);
+  const window = mine.filter((s) => s.kind !== "match" && s.date && s.date >= from && s.date <= today && !excused.has(s.id));
+  const matchIds = new Set(mine.filter((s) => s.kind === "match").map((s) => s.id));
+  const played = myLogs.filter((l) => l.done && matchIds.has(l.sessionId));
   const doneInWindow = window.filter((s) => doneIds.has(s.id)).length;
   const rpes = myLogs.filter((l) => l.done && l.rpe && l.date >= from).map((l) => l.rpe!);
   const acuteFrom = addDays(today, -6);
@@ -96,6 +104,8 @@ export function playerStats(player: Player, sessions: TrainingSession[], logs: W
     streak,
     lastLog: [...myLogs].sort((a, b) => b.date.localeCompare(a.date))[0] ?? null,
     pending: mine.filter((s) => !doneIds.has(s.id) && (!s.date || s.date >= addDays(today, -7))).sort((a, b) => (a.date ?? "9").localeCompare(b.date ?? "9")),
+    matches: { played: played.length, minutes: played.reduce((t, l) => t + (l.minutes ?? 0), 0), goals: played.reduce((t, l) => t + (l.goals ?? 0), 0) },
+    status: player.status,
   };
 }
 
@@ -103,6 +113,8 @@ export type Alert = { level: "warn" | "serious"; text: string };
 
 export function playerAlerts(st: PlayerStats): Alert[] {
   const out: Alert[] = [];
+  // Un lesionado ya está en seguimiento: no tiene sentido avisar que falta o que bajó la carga.
+  if (st.status === "injured") return out;
   if (st.ratio !== null && st.ratio >= 1.5) out.push({ level: "serious", text: `Subió mucho la carga esta semana (${st.ratio.toFixed(2).replace(".", ",")} veces su promedio).` });
   else if (st.ratio !== null && st.ratio >= 1.3) out.push({ level: "warn", text: "La carga viene subiendo: vigilá cómo responde." });
   if (st.adherence !== null && st.assigned >= 3 && st.adherence < 50) out.push({ level: "warn", text: `Hizo ${st.done} de ${st.assigned} entrenamientos del último mes.` });

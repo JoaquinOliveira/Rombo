@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/stats";
-import { useAppData } from "./app-layout";
 import { Empty, PageHeader } from "~/components/bits";
 import { AlertList, Meter, Stat, WeekBars } from "~/components/Charts";
+import { StatusBadge } from "~/components/PlayerBits";
+import { downloadCsv } from "~/lib/csv";
+import { VENUES, matchOutcome } from "~/lib/session-text";
 import { addDays, playerAlerts, playerStats, weeklyLoads } from "~/lib/stats";
 import { getStore } from "~/lib/store";
 import { formatDate, todayLocal } from "~/lib/util";
@@ -18,7 +20,6 @@ const nf = new Intl.NumberFormat("es-AR");
 
 export default function Stats({ loaderData }: Route.ComponentProps) {
   const { sessions, groups, players, logs } = loaderData;
-  const { profile } = useAppData();
   const [group, setGroup] = useState("");
   const today = todayLocal();
 
@@ -42,10 +43,33 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
   const since = addDays(today, -13);
   const recent = new Set(logs.filter((l) => l.date >= since).map((l) => l.playerId));
   const active = team.filter((p) => recent.has(p.id) || (p.lastSeenAt && p.lastSeenAt.slice(0, 10) >= since)).length;
-  const comments = teamLogs.filter((l) => l.notes.trim()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-  const pName = new Map(players.map((p) => [p.id, p.name]));
-  const sTitle = new Map(sessions.map((s) => [s.id, s.title || "Entrenamiento"]));
   const alerted = rows.filter((r) => r.alerts.length);
+  const injured = team.filter((p) => p.status !== "ok");
+  const matches = sessions
+    .filter((s) => s.kind === "match" && s.date && s.date <= today && (!group || s.groupIds.includes(group)))
+    .sort((a, b) => b.date!.localeCompare(a.date!));
+  const outcomes = matches.map((m) => matchOutcome(m.result)).filter(Boolean);
+  const gName = groups.find((g) => g.id === group)?.name;
+
+  const exportCsv = () => {
+    downloadCsv(`Rombo - ${gName ?? "Plantel"} - ${today}`, [
+      ["Jugador", "Puesto", "Estado", "Cumplimiento 28 días (%)", "Entrenamientos hechos", "Asignados", "Esfuerzo promedio", "Carga 7 días", "Carga vs. promedio", "Partidos jugados", "Minutos en partidos", "Goles"],
+      ...rows.map(({ p, st }) => [
+        p.name,
+        p.position,
+        p.status === "ok" ? "Disponible" : p.status === "injured" ? `Lesionado${p.statusNote ? `: ${p.statusNote}` : ""}` : "Vuelta progresiva",
+        st.adherence,
+        st.done,
+        st.assigned,
+        st.avgRpe,
+        st.acute,
+        st.ratio,
+        st.matches.played,
+        st.matches.minutes,
+        st.matches.goals,
+      ]),
+    ]);
+  };
 
   if (!players.length)
     return (
@@ -63,6 +87,12 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader eyebrow="Seguimiento" title="Estadísticas">
+        <Link to={group ? `/app/tests?grupo=${group}` : "/app/tests"} className="btn-ghost">
+          Tests físicos
+        </Link>
+        <button className="btn-ghost" onClick={exportCsv}>
+          Descargar Excel
+        </button>
         {groups.length > 0 && (
           <select className="field w-auto" id="stats-group" aria-label="Filtrar por grupo" value={group} onChange={(e) => setGroup(e.target.value)}>
             <option value="">Todo el plantel</option>
@@ -88,7 +118,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.3fr_1fr]">
         <section className="card">
           <WeekBars weeks={weeklyLoads(teamLogs, today, 8)} label={group ? "Carga semanal del grupo" : "Carga semanal del plantel"} />
         </section>
@@ -108,13 +138,62 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
           ) : (
             <p className="text-soft">Nada raro por ahora: nadie con saltos de carga ni bajo cumplimiento.</p>
           )}
+          {injured.length > 0 && (
+            <div className="mt-4 border-t border-sand pt-3">
+              <h3 className="mb-2 font-bold">Lesionados y en vuelta</h3>
+              <ul className="flex flex-col gap-1.5 text-sm">
+                {injured.map((p) => (
+                  <li key={p.id} className="flex flex-wrap items-center gap-2">
+                    <Link to={`/app/jugadores/${p.id}`} className="font-semibold hover:underline">
+                      {p.name}
+                    </Link>
+                    <StatusBadge status={p.status} />
+                    {p.statusNote && <span className="text-soft">{p.statusNote}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       </div>
+
+      {matches.length > 0 && (
+        <section>
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <h2 className="text-2xl font-bold">Partidos</h2>
+            <p className="text-sm text-soft">
+              {outcomes.filter((o) => o === "G").length} ganados · {outcomes.filter((o) => o === "E").length} empatados · {outcomes.filter((o) => o === "P").length} perdidos
+            </p>
+          </div>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {matches.slice(0, 6).map((m) => {
+              const o = matchOutcome(m.result);
+              return (
+                <li key={m.id}>
+                  <Link to={`/app/partidos/${m.id}`} className="card flex items-center gap-3 p-3 hover:ring-2 hover:ring-sand">
+                    <span
+                      className={`grid size-9 flex-none place-items-center rounded-full font-display font-bold ${o === "G" ? "bg-pitch text-paper" : o === "P" ? "bg-rust text-paper" : "bg-paper-2 text-soft"}`}
+                      aria-label={o === "G" ? "Ganado" : o === "P" ? "Perdido" : o === "E" ? "Empatado" : "Sin resultado"}
+                    >
+                      {o ?? "–"}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">vs {m.rival || "rival a definir"}</span>
+                      <span className="block truncate text-sm text-soft">{[formatDate(m.date), m.venue ? VENUES[m.venue as keyof typeof VENUES] : "", m.goal].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    {m.result && <span className="flex-none font-display text-xl font-bold tabular-nums">{m.result}</span>}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 text-2xl font-bold">Jugadores</h2>
         <div className="overflow-x-auto rounded-2xl bg-white">
-          <table className="w-full min-w-[640px] text-left text-sm">
+          <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="border-b border-sand text-xs uppercase tracking-wider text-soft">
               <tr>
                 <th className="p-3 font-semibold">Jugador</th>
@@ -122,14 +201,15 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
                 <th className="p-3 text-right font-semibold">Carga 7 días</th>
                 <th className="p-3 text-right font-semibold">vs. promedio</th>
                 <th className="p-3 text-right font-semibold">Esfuerzo</th>
+                <th className="p-3 text-right font-semibold">Partidos</th>
                 <th className="p-3 font-semibold">Último registro</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-sand">
               {rows.map(({ p, st, alerts }) => (
                 <tr key={p.id}>
-                  <td className="p-3">
-                    <Link to={`/app/jugadores/${p.id}`} className="font-semibold hover:underline">
+                  <td className="min-w-[13rem] p-3">
+                    <Link to={`/app/jugadores/${p.id}`} className="whitespace-nowrap font-semibold hover:underline">
                       {alerts.length > 0 && (
                         <span className="mr-1 text-rust" aria-label="Con alertas">
                           ▲
@@ -137,7 +217,8 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
                       )}
                       {p.name}
                     </Link>
-                    {!p.lastSeenAt && <span className="ml-2 text-xs text-mute">no abrió su link</span>}
+                    <StatusBadge status={p.status} className="ml-2" />
+                    {!p.lastSeenAt && <span className="block text-xs text-mute">no abrió su link</span>}
                   </td>
                   <td className="p-3">
                     <Meter value={st.adherence} />
@@ -145,6 +226,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
                   <td className="p-3 text-right tabular-nums">{nf.format(st.acute)}</td>
                   <td className={`p-3 text-right tabular-nums ${st.ratio !== null && st.ratio >= 1.5 ? "font-bold text-rival" : ""}`}>{st.ratio === null ? "–" : `${st.ratio.toFixed(2).replace(".", ",")}x`}</td>
                   <td className="p-3 text-right tabular-nums">{st.avgRpe === null ? "–" : String(st.avgRpe).replace(".", ",")}</td>
+                  <td className="p-3 text-right tabular-nums">{st.matches.played ? `${st.matches.played}${st.matches.goals ? ` · ${st.matches.goals} g` : ""}` : "–"}</td>
                   <td className="p-3 text-soft">{st.lastLog ? formatDate(st.lastLog.date) : "–"}</td>
                 </tr>
               ))}
@@ -154,21 +236,6 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
         <p className="mt-2 text-xs text-mute">“vs. promedio” compara la carga de los últimos 7 días con el promedio semanal del último mes. Un salto por encima de 1,5x conviene mirarlo y charlarlo: es una señal para ajustar, no un diagnóstico.</p>
       </section>
 
-      {comments.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-2xl font-bold">Comentarios de los jugadores</h2>
-          <ul className="grid gap-3 md:grid-cols-2">
-            {comments.map((l) => (
-              <li key={l.id} className="card p-4">
-                <p>“{l.notes}”</p>
-                <p className="mt-1 text-sm text-soft">
-                  {pName.get(l.playerId)} · {sTitle.get(l.sessionId)} · {formatDate(l.date)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   );
 }
