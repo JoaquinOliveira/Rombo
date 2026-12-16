@@ -74,9 +74,6 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
         <Link to="/privacidad" className="hover:text-ink">
           Privacidad
         </Link>
-        <Link to="/app/plan" className="hover:text-ink">
-          Tu plan
-        </Link>
       </footer>
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Principal">
         {NAV.filter((n) => n.to !== "/app/gimnasio" && n.to !== "/app/perfil" && n.to !== "/app/avisos").map((n) => (

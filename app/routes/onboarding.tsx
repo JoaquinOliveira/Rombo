@@ -74,7 +74,7 @@ export default function Onboarding({ loaderData }: Route.ComponentProps) {
               if (bring) {
                 setStatus("Pasando lo de la demo a tu cuenta…");
                 const skipped = await importDemoInto(store);
-                if (skipped.length) window.alert?.(`No entraron en tu plan Gratis: ${skipped.join(", ")}. Podés sumarlos al pasarte a un plan más grande.`);
+                if (skipped.length) window.alert?.(`No se pudieron pasar: ${skipped.join(", ")}. Por ahora hay un tope de equipos y jugadores por cuenta.`);
               } else discardDemo();
             }
             navigate("/app");

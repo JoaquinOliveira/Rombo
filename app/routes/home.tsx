@@ -27,7 +27,7 @@ export default function Home() {
           <p className="mt-6 max-w-xl text-xl text-paper/85">Planificá cancha y gimnasio, mandale a cada jugador su plan con un link y seguí quién cumple. Sin planillas.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/entrar" className="btn-accent">
-              Empezar gratis
+              Empezar
             </Link>
           </div>
         </div>

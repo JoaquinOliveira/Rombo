@@ -1,5 +1,4 @@
 import { Link, useNavigate, useRevalidator } from "react-router";
-import { PLANS } from "~/lib/plans";
 import { useAppData } from "./app-layout";
 import { Avatar, PageHeader } from "~/components/bits";
 import { ProfileForm } from "~/components/ProfileForm";
@@ -31,12 +30,6 @@ export default function ProfilePage() {
             </div>
           )}
           {profile.bio && <p>{profile.bio}</p>}
-          <Link to="/app/plan" className="flex items-center justify-between rounded-xl bg-paper p-3 hover:bg-paper-2">
-            <span>
-              Plan <b>{PLANS[profile.plan].name}</b>
-            </span>
-            <span className="text-sm font-semibold text-rust">Ver planes →</span>
-          </Link>
           <p className="border-t border-sand pt-4 text-sm text-soft">{mode === "demo" ? "Modo demo: los datos quedan en este navegador." : `Cuenta: ${user.email ?? ""}`}</p>
           <button
             className="btn-ghost self-start"

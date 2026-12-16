@@ -8,10 +8,10 @@ export const PLANS: Record<PlanKey, { name: string; price: string; groups: numbe
   free: {
     name: "Gratis",
     price: "$0",
-    groups: 1,
-    players: 25,
+    groups: 5,
+    players: 150,
     who: "Para un equipo",
-    features: ["1 equipo y hasta 25 jugadores", "Ejercicios, sesiones y rutinas sin límite", "Link personal para cada jugador", "Asistencia, avisos y estadísticas"],
+    features: ["Hasta 5 equipos y 150 jugadores", "Ejercicios, sesiones y rutinas sin límite", "Link personal para cada jugador", "Asistencia, avisos y estadísticas"],
   },
   coach: {
     name: "Entrenador",
@@ -34,5 +34,5 @@ export const PLAN_KEYS = Object.keys(PLANS) as PlanKey[];
 
 export const capText = (n: number | null, one: string, many: string) => (n === null ? `${many} sin tope` : n === 1 ? `1 ${one}` : `hasta ${n} ${many}`);
 
-export const groupLimitMessage = (plan: PlanKey) => `Tu plan ${PLANS[plan].name} admite ${capText(PLANS[plan].groups, "equipo", "equipos")}. Pasate a un plan más grande para sumar otro.`;
-export const playerLimitMessage = (plan: PlanKey) => `Tu plan ${PLANS[plan].name} admite ${capText(PLANS[plan].players, "jugador", "jugadores")}. Pasate a un plan más grande para sumar más.`;
+export const groupLimitMessage = (plan: PlanKey) => `Por ahora cada cuenta admite ${capText(PLANS[plan].groups, "equipo", "equipos")}.`;
+export const playerLimitMessage = (plan: PlanKey) => `Por ahora cada cuenta admite ${capText(PLANS[plan].players, "jugador", "jugadores")}.`;

@@ -27,7 +27,6 @@ export default [
     route("app/jugadores/:id", "routes/player-detail.tsx"),
     route("app/jugadores/:id/vista", "routes/player-view.tsx"),
     route("app/estadisticas", "routes/stats.tsx"),
-    route("app/plan", "routes/plans.tsx"),
     route("app/perfil", "routes/profile.tsx"),
   ]),
 ] satisfies RouteConfig;

@@ -622,3 +622,12 @@ drop policy "registros: el jugador edita los suyos" on public.workout_logs;
 -- Lo que hizo cada jugador en cada ejercicio de gimnasio: series y repeticiones reales
 -- (clave: uid del ítem de la rutina). Los kilos siguen en "loads".
 alter table public.workout_logs add column work jsonb not null default '{}';
+
+-- ===== 20261222000000_sin_precios.sql =====
+-- Mientras no se cobre, la cuenta gratis tiene el mismo tope que la de Entrenador.
+create or replace function public.plan_caps(p_plan text, out max_groups int, out max_players int)
+language sql immutable set search_path = '' as $$
+  select case p_plan when 'free' then 5 when 'coach' then 5 else null end,
+         case p_plan when 'free' then 150 when 'coach' then 150 else null end;
+$$;
+

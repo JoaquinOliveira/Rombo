@@ -33,7 +33,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Rombo" />
         <meta property="og:title" content="Rombo · para entrenadores de fútbol" />
-        <meta property="og:description" content="Cancha y gimnasio, un link para cada jugador, asistencia y estadísticas. Gratis para un equipo." />
+        <meta property="og:description" content="Cancha y gimnasio, un link para cada jugador, asistencia y estadísticas." />
         <meta property="og:image" content="https://rombo-app.vercel.app/og.png" />
         <meta name="twitter:card" content="summary_large_image" />
         <Meta />

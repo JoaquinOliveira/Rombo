@@ -4,7 +4,6 @@ import type { Route } from "./+types/stats";
 import { useAppData } from "./app-layout";
 import { Empty, PageHeader } from "~/components/bits";
 import { AlertList, Meter, Stat, WeekBars } from "~/components/Charts";
-import { PLANS } from "~/lib/plans";
 import { addDays, playerAlerts, playerStats, weeklyLoads } from "~/lib/stats";
 import { getStore } from "~/lib/store";
 import { formatDate, todayLocal } from "~/lib/util";
@@ -80,9 +79,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
         <Stat value={avgAdh === null ? "–" : `${avgAdh}%`} label="cumplimiento" hint="últimos 28 días" />
         <Stat value={week.length} label="entrenamientos hechos" hint="últimos 7 días" />
         <Stat value={rpes.length ? (rpes.reduce((a, b) => a + b, 0) / rpes.length).toFixed(1).replace(".", ",") : "–"} label="esfuerzo promedio" hint="de 1 a 10" />
-        <Link to="/app/plan" className="block">
-          <Stat value={`${active}/${team.length}`} label="jugadores activos" hint={`últimos 14 días · plan ${PLANS[profile.plan].name}`} />
-        </Link>
+        <Stat value={`${active}/${team.length}`} label="jugadores activos" hint="últimos 14 días" />
       </section>
 
       {!logs.length && (

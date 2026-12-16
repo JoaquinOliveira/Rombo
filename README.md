@@ -6,7 +6,7 @@ App para entrenadores de fútbol, de cancha y de gimnasio:
 - Sesiones de cancha, gimnasio o las dos, con vista semanal, asignadas a grupos o jugadores sueltos.
 - **Link personal para cada jugador** (`/p/…`): sin cuenta ni descarga, ve su plan, los avisos, su historial y su progreso (solo lectura).
 - **Asistencia**: el entrenador confirma quién vino, cuánto costó y cuánto levantó cada uno. Es el único que registra.
-- Avisos a los grupos, estadísticas de cumplimiento y carga, y planes por cantidad de equipos y jugadores.
+- Avisos a los grupos, estadísticas de cumplimiento y carga. Por ahora es gratis (hasta 5 equipos y 150 jugadores por cuenta).
 
 ## Tecnología
 

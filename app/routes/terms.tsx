@@ -20,7 +20,7 @@ export default function Terms() {
       <h2>4. Tu contenido</h2>
       <p>Los ejercicios, sesiones y rutinas que creás son tuyos. Nos das permiso para guardarlos y mostrarlos a vos y a los jugadores a los que se los asignás. No usamos tu contenido para otra cosa.</p>
       <h2>5. Planes y pagos</h2>
-      <p>Hay un plan gratuito y planes pagos que amplían la cantidad de equipos y jugadores. Que los jugadores usen su link no tiene costo. Los precios y condiciones de los planes pagos se informan antes de contratarlos y podés darte de baja cuando quieras.</p>
+      <p>Por ahora Rombo es gratis. Si más adelante hay planes pagos, sus precios y condiciones se informan antes de contratarlos, y podés darte de baja cuando quieras. Que los jugadores usen su link no tiene costo.</p>
       <h2>6. Uso correcto</h2>
       <p>No uses Rombo para cargar datos de personas sin su consentimiento, para acosar, ni para fines ajenos a la actividad deportiva. Podemos suspender cuentas que lo hagan.</p>
       <h2>7. Disponibilidad y responsabilidad</h2>
