@@ -200,6 +200,8 @@
     html,
     body {
       overscroll-behavior-y: none;
+      /* La pantalla nunca se corre de costado, aunque algo se pase de ancho. */
+      overflow-x: clip;
     }
     button,
     .btn,

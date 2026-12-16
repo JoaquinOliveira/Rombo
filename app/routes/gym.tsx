@@ -64,10 +64,10 @@ export default function Gym() {
       </div>
 
       {list.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] sm:gap-4">
+        <div className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] sm:gap-4">
           {list.map((e) => (
-            <Link viewTransition key={e.id} to={`/app/gimnasio/${e.id}`} className="card group flex gap-3 p-4 hover:ring-2 hover:ring-sand">
-              <BodyMap counts={Object.fromEntries(e.zones.map((z) => [z, 3]))} className="h-28 w-auto flex-none" label={`Zonas que trabaja ${e.title}`} />
+            <Link viewTransition key={e.id} to={`/app/gimnasio/${e.id}`} className="card group flex items-center gap-3 p-3 hover:ring-2 hover:ring-sand sm:items-start sm:p-4">
+              <BodyMap counts={Object.fromEntries(e.zones.map((z) => [z, 3]))} className="h-20 w-[77px] flex-none sm:h-28 sm:w-[107px]" label={`Zonas que trabaja ${e.title}`} />
               <div className="min-w-0">
                 <GymTag category={e.category} />
                 {isCustomGym(e.id) && <span className="ml-2 rounded-full bg-orange/20 px-2 py-0.5 text-xs font-semibold">Mío</span>}

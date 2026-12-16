@@ -275,9 +275,9 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
           Privacidad
         </Link>
       </footer>
-      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 pb-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.75rem))] backdrop-blur md:hidden print:hidden" aria-label="Principal">
+      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden" aria-label="Principal">
         {nav.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("tap group flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 pt-1 text-[10px] font-semibold leading-none", active(n, isActive) ? "text-ink" : "text-mute")}>
+          <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("tap group flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold leading-none", active(n, isActive) ? "text-ink" : "text-mute")}>
             {({ isActive }) => (
               <>
                 <span className={cx("grid h-7 w-11 place-items-center rounded-full transition-colors", active(n, isActive) && "bg-orange/20")}>
