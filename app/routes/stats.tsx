@@ -18,9 +18,21 @@ export async function clientLoader() {
 
 const nf = new Intl.NumberFormat("es-AR");
 
+type SortKey = "alertas" | "nombre" | "cumplimiento" | "carga" | "ratio" | "esfuerzo" | "partidos" | "ultimo";
+const SORTS: { k: SortKey; label: string; right?: boolean }[] = [
+  { k: "nombre", label: "Jugador" },
+  { k: "cumplimiento", label: "Cumplimiento" },
+  { k: "carga", label: "Carga 7 días", right: true },
+  { k: "ratio", label: "vs. promedio", right: true },
+  { k: "esfuerzo", label: "Esfuerzo", right: true },
+  { k: "partidos", label: "Partidos", right: true },
+  { k: "ultimo", label: "Último registro" },
+];
+
 export default function Stats({ loaderData }: Route.ComponentProps) {
   const { sessions, groups, players, logs } = loaderData;
   const [group, setGroup] = useState("");
+  const [sort, setSort] = useState<{ k: SortKey; desc: boolean }>({ k: "alertas", desc: true });
   const today = todayLocal();
 
   const team = group ? players.filter((p) => p.groupIds.includes(group)) : players;
@@ -36,6 +48,30 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
         .sort((a, b) => b.alerts.length - a.alerts.length || (a.st.adherence ?? 101) - (b.st.adherence ?? 101)),
     [team, sessions, logs, today],
   );
+  const sorted = useMemo(() => {
+    if (sort.k === "alertas") return rows;
+    const val = ({ p, st }: (typeof rows)[number]): string | number | null =>
+      ({
+        nombre: p.name,
+        cumplimiento: st.adherence,
+        carga: st.acute,
+        ratio: st.ratio,
+        esfuerzo: st.avgRpe,
+        partidos: st.matches.played,
+        ultimo: st.lastLog?.date ?? null,
+        alertas: null,
+      })[sort.k];
+    return [...rows].sort((a, b) => {
+      const x = val(a);
+      const y = val(b);
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      const c = typeof x === "string" ? x.localeCompare(String(y), "es") : x - (y as number);
+      return sort.desc ? -c : c;
+    });
+  }, [rows, sort]);
+  const sortBy = (k: SortKey) => setSort((x) => (x.k === k ? { k, desc: !x.desc } : { k, desc: k !== "nombre" }));
   const withAdh = rows.filter((r) => r.st.adherence !== null);
   const avgAdh = withAdh.length ? Math.round(withAdh.reduce((t, r) => t + r.st.adherence!, 0) / withAdh.length) : null;
   const week = teamLogs.filter((l) => l.done && l.date >= addDays(today, -6) && l.date <= today);
@@ -191,22 +227,73 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
       )}
 
       <section>
-        <h2 className="mb-3 text-2xl font-bold">Jugadores</h2>
-        <div className="overflow-x-auto rounded-2xl bg-white">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold">Jugadores</h2>
+          <label className="flex items-center gap-2 text-sm text-soft md:hidden">
+            Ordenar por
+            <select className="field h-10 w-auto py-0 text-sm" id="stats-sort" value={sort.k} onChange={(e) => setSort({ k: e.target.value as SortKey, desc: e.target.value !== "nombre" })}>
+              <option value="alertas">Para mirar</option>
+              {SORTS.map((c) => (
+                <option key={c.k} value={c.k}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <ul className="flex flex-col gap-2 md:hidden">
+          {sorted.map(({ p, st, alerts }) => (
+            <li key={p.id}>
+              <Link to={`/app/jugadores/${p.id}`} className="card block p-3">
+                <div className="flex items-center gap-2">
+                  {alerts.length > 0 && (
+                    <span className="text-rust" aria-label="Con alertas">
+                      ▲
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+                  <StatusBadge status={p.status} />
+                </div>
+                <div className="mt-2">
+                  <Meter value={st.adherence} />
+                </div>
+                <dl className="mt-2 grid grid-cols-4 gap-2 text-center">
+                  {[
+                    ["carga 7 d", nf.format(st.acute)],
+                    ["vs. prom.", st.ratio === null ? "–" : `${st.ratio.toFixed(2).replace(".", ",")}x`],
+                    ["esfuerzo", st.avgRpe === null ? "–" : String(st.avgRpe).replace(".", ",")],
+                    ["partidos", st.matches.played ? String(st.matches.played) : "–"],
+                  ].map(([l, v]) => (
+                    <div key={l} className="rounded-lg bg-paper py-1.5">
+                      <dt className="text-[11px] text-soft">{l}</dt>
+                      <dd className={`font-display font-bold tabular-nums ${l === "vs. prom." && st.ratio !== null && st.ratio >= 1.5 ? "text-rival" : ""}`}>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-2 text-xs text-soft">
+                  Último registro: {st.lastLog ? formatDate(st.lastLog.date) : "ninguno"}
+                  {!p.lastSeenAt ? " · no abrió su link" : ""}
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto rounded-2xl bg-white md:block">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="border-b border-sand text-xs uppercase tracking-wider text-soft">
               <tr>
-                <th className="p-3 font-semibold">Jugador</th>
-                <th className="p-3 font-semibold">Cumplimiento</th>
-                <th className="p-3 text-right font-semibold">Carga 7 días</th>
-                <th className="p-3 text-right font-semibold">vs. promedio</th>
-                <th className="p-3 text-right font-semibold">Esfuerzo</th>
-                <th className="p-3 text-right font-semibold">Partidos</th>
-                <th className="p-3 font-semibold">Último registro</th>
+                {SORTS.map((c) => (
+                  <th key={c.k} className={`p-0 font-semibold ${c.right ? "text-right" : ""}`} aria-sort={sort.k === c.k ? (sort.desc ? "descending" : "ascending") : undefined}>
+                    <button className={`w-full p-3 uppercase tracking-wider hover:text-ink ${c.right ? "text-right" : "text-left"} ${sort.k === c.k ? "text-ink" : ""}`} onClick={() => sortBy(c.k)}>
+                      {c.label}
+                      {sort.k === c.k ? (sort.desc ? " ↓" : " ↑") : ""}
+                    </button>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-sand">
-              {rows.map(({ p, st, alerts }) => (
+              {sorted.map(({ p, st, alerts }) => (
                 <tr key={p.id}>
                   <td className="min-w-[13rem] p-3">
                     <Link to={`/app/jugadores/${p.id}`} className="whitespace-nowrap font-semibold hover:underline">

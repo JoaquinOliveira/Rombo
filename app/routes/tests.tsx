@@ -5,7 +5,7 @@ import { Empty, PageHeader } from "~/components/bits";
 import { getStore } from "~/lib/store";
 import { fmtTest, isBetter, TESTS, testByKey } from "~/lib/tests";
 import type { FitnessTest } from "~/lib/types";
-import { cx, formatDate, todayLocal } from "~/lib/util";
+import { cx, formatDate, todayLocal, enterNext } from "~/lib/util";
 
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const store = getStore();
@@ -129,6 +129,9 @@ export default function Tests({ loaderData }: Route.ComponentProps) {
                       className="field pr-10 text-right"
                       inputMode="decimal"
                       id={`test-${p.id}`}
+                      data-next
+                      enterKeyHint="next"
+                      onKeyDown={enterNext}
                       aria-label={`${def.name} de ${p.name}`}
                       value={values[p.id] ?? ""}
                       placeholder="–"

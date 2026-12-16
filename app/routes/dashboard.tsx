@@ -15,13 +15,19 @@ export async function clientLoader() {
   const monday = weekStart(today);
   const thisWeek = sessions.filter((s) => s.date && s.date >= monday && s.date <= addDays(monday, 6));
   const nextMatch = sessions.filter((s) => s.kind === "match" && s.date && s.date >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
+  // Sesiones de las últimas dos semanas que ya pasaron y no tienen asistencia cargada.
+  const logged = new Set(logs.map((l) => l.sessionId));
+  const from = addDays(today, -14);
+  const pending = sessions
+    .filter((s) => s.date && s.date < today && s.date >= from && (s.groupIds.length > 0 || s.playerIds.length > 0) && !logged.has(s.id))
+    .sort((a, b) => b.date!.localeCompare(a.date!));
   const upcoming = sessions.filter((s) => s.date && s.date > today).sort((a, b) => a.date!.localeCompare(b.date!));
-  return { sessions, upcoming, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken], thisWeek: thisWeek.length, nextMatch };
+  return { sessions, upcoming, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken], thisWeek: thisWeek.length, nextMatch, pending };
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { profile } = useAppData();
-  const { sessions, upcoming, groups, players, notices, todays, taken, thisWeek, nextMatch } = loaderData;
+  const { sessions, upcoming, groups, players, notices, todays, taken, thisWeek, nextMatch, pending } = loaderData;
   const first = profile.fullName.split(" ")[0];
   const out = players.filter((p) => p.status === "injured").length;
   const stats = [
@@ -71,6 +77,27 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {pending.length > 0 && (
+        <section className="card border-2 border-orange/40">
+          <h2 className="text-xl font-bold">{pending.length === 1 ? "Te falta cargar 1 asistencia" : `Te faltan cargar ${pending.length} asistencias`}</h2>
+          <p className="mt-1 text-sm text-soft">Sin asistencia no se cuenta la carga ni el cumplimiento de esos días.</p>
+          <ul className="mt-3 divide-y divide-sand">
+            {pending.slice(0, 5).map((s) => (
+              <li key={s.id} className="flex items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{s.kind === "match" ? `vs ${s.rival || "rival"}` : s.title || "Sesión"}</p>
+                  <p className="text-sm text-soft">{formatDate(s.date)}</p>
+                </div>
+                <Link to={`/app/sesiones/${s.id}/asistencia`} className="btn-ghost min-h-10 flex-none px-4 text-sm">
+                  {s.kind === "match" ? "Convocados" : "Cargar"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {pending.length > 5 && <p className="mt-2 text-sm text-soft">Y {pending.length - 5} más en Sesiones.</p>}
         </section>
       )}
 

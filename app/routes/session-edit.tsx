@@ -11,13 +11,17 @@ import { GYM_CATEGORIES, GYM_CATEGORY_KEYS, allGymExercises, GYM_TEMPLATES, gymB
 import { sessionText } from "~/lib/session-text";
 import { ensureGym, getStore, type SessionInput } from "~/lib/store";
 import type { Exercise, GymCategory, GymExercise, Phase, RoutineItem, SessionItem, Zone } from "~/lib/types";
+import { addDays } from "~/lib/stats";
 import { cx, norm, todayLocal, uid } from "~/lib/util";
 
 type Part = "field" | "gym";
 
 export async function clientLoader({ params, request }: ClientLoaderFunctionArgs) {
   const store = getStore();
-  const [mine, groups, players] = await Promise.all([store.listMyExercises(), store.listGroups(), store.listPlayers(), ensureGym()]);
+  const [mine, groups, players, all] = await Promise.all([store.listMyExercises(), store.listGroups(), store.listPlayers(), store.listSessions(), ensureGym()]);
+  // Cuántas veces usaste cada ejercicio: los más usados van primero al sumar.
+  const usage: Record<string, number> = {};
+  for (const x of all) for (const id of [...x.items.map((i) => i.exerciseId), ...x.gym.map((i) => i.exerciseId)]) usage[id] = (usage[id] ?? 0) + 1;
   const exercises = [...mine, ...BASE_EXERCISES];
   if (params.id) {
     const s = await store.getSession(params.id);
@@ -25,9 +29,22 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
     if (s.kind === "match") throw redirect(`/app/partidos/${s.id}`);
     const { ownerId, createdAt, updatedAt, ...input } = s;
     const parts = { field: input.items.length > 0 || !input.gym.length, gym: input.gym.length > 0 };
-    return { input: input as SessionInput, exercises, groups, players, parts, editing: true };
+    return { input: input as SessionInput, exercises, groups, players, parts, editing: true, copied: false, usage };
   }
   const sp = new URL(request.url).searchParams;
+  // Duplicar: misma sesión, una semana después (o hoy si eso ya pasó).
+  const from = sp.get("copiar") ? await store.getSession(sp.get("copiar")!) : null;
+  if (from && from.kind !== "match") {
+    const { id, ownerId, createdAt, updatedAt, ...rest } = from;
+    const next = from.date ? addDays(from.date, 7) : todayLocal();
+    const input: SessionInput = {
+      ...rest,
+      date: next < todayLocal() ? todayLocal() : next,
+      items: rest.items.map((i) => ({ ...i, uid: uid() })),
+      gym: rest.gym.map((i) => ({ ...i, uid: uid() })),
+    };
+    return { input, exercises, groups, players, parts: { field: input.items.length > 0 || !input.gym.length, gym: input.gym.length > 0 }, editing: false, copied: true, usage };
+  }
   const tipo = sp.get("tipo"); // cancha | gimnasio | ambos
   const add = sp.get("agregar");
   const tpl = GYM_TEMPLATES.find((t) => t.key === sp.get("plantilla"));
@@ -52,7 +69,7 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
   };
   const gym = tipo === "gimnasio" || tipo === "ambos" || input.gym.length > 0;
   const parts = { field: tipo === "ambos" || (!gym && tipo !== "gimnasio") || input.items.length > 0, gym };
-  return { input, exercises, groups, players, parts, editing: false };
+  return { input, exercises, groups, players, parts, editing: false, copied: false, usage };
 }
 
 const routineItem = (e: GymExercise): RoutineItem => ({ uid: uid(), exerciseId: e.id, sets: e.sets, reps: e.reps, load: e.load });
@@ -82,7 +99,7 @@ function RowButtons({ i, len, onMove, onRemove, name }: { i: number; len: number
 }
 
 export default function SessionEdit() {
-  const { input, exercises, groups, players, parts: initialParts, editing } = useLoaderData<typeof clientLoader>();
+  const { input, exercises, groups, players, parts: initialParts, editing, copied, usage } = useLoaderData<typeof clientLoader>();
   const { profile } = useAppData();
   const navigate = useNavigate();
   const byId = useMemo(() => new Map<string, Exercise>(exercises.map((e) => [e.id, e])), [exercises]);
@@ -107,8 +124,12 @@ export default function SessionEdit() {
   const cats = [...new Set([...profile.categories, ...CATEGORIES])];
   const activeTab: Part = parts[tab] ? tab : parts.field ? "field" : "gym";
   const n = norm(q);
-  const fieldOptions = exercises.filter((e) => (!phase || e.phase === phase) && (!n || norm(e.title).includes(n)));
-  const gymOptions = allGymExercises().filter((e) => (!gcat || e.category === gcat) && (!n || norm(`${e.title} ${e.zones.map((z) => ZONES[z]).join(" ")}`).includes(n)));
+  const byUse = <T extends { id: string }>(list: T[]) => list.map((e, i) => ({ e, i })).sort((a, b) => (usage[b.e.id] ?? 0) - (usage[a.e.id] ?? 0) || a.i - b.i).map((x) => x.e);
+  const fieldOptions = byUse(exercises.filter((e) => (!phase || e.phase === phase) && (!n || norm(e.title).includes(n))));
+  const gymOptions = byUse(allGymExercises().filter((e) => (!gcat || e.category === gcat) && (!n || norm(`${e.title} ${e.zones.map((z) => ZONES[z]).join(" ")}`).includes(n))));
+  const inField = new Set(s.items.map((i) => i.exerciseId));
+  const inGym = new Set(s.gym.map((i) => i.exerciseId));
+  const used = (id: string) => (usage[id] ? ` · usado ${usage[id] === 1 ? "1 vez" : `${usage[id]} veces`}` : "");
 
   const counts = useMemo(() => {
     const c: Partial<Record<Zone, number>> = {};
@@ -171,7 +192,7 @@ export default function SessionEdit() {
       </Link>
       <div className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-2">{editing ? "Entrenamiento" : "Nuevo entrenamiento"}</p>
+          <p className="eyebrow mb-2">{editing ? "Entrenamiento" : copied ? "Copia · revisá la fecha y guardá" : "Nuevo entrenamiento"}</p>
           <h1 className="text-4xl font-bold md:text-5xl">{s.title || "Sesión del día"}</h1>
         </div>
         <div className="actions w-full sm:w-auto">
@@ -233,18 +254,18 @@ export default function SessionEdit() {
                         {e.title}
                       </Link>
                       <div className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
-                        <PhaseTag phase={e.phase} /> · {e.minutes} min {e.ownerId ? "· Mío" : ""}
+                        <PhaseTag phase={e.phase} /> · {e.minutes} min{e.ownerId ? " · Mío" : ""}{used(e.id)}
                       </div>
                     </div>
                     <button
-                      className="btn-icon text-xl"
+                      className={cx("btn-icon text-xl", inField.has(e.id) && "border-pitch bg-pitch text-paper hover:border-pitch")}
                       onClick={() => {
                         setItems([...s.items, { uid: uid(), exerciseId: e.id, minutes: e.minutes }]);
                         flash(`Agregado: ${e.title}`);
                       }}
-                      aria-label={`Agregar ${e.title}`}
+                      aria-label={inField.has(e.id) ? `${e.title} ya está; agregar otra vez` : `Agregar ${e.title}`}
                     >
-                      +
+                      {inField.has(e.id) ? "✓" : "+"}
                     </button>
                   </li>
                 ))}
@@ -272,18 +293,18 @@ export default function SessionEdit() {
                         {e.title}
                       </Link>
                       <div className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
-                        <GymTag category={e.category} /> · {e.sets} x {e.reps}
+                        <GymTag category={e.category} /> · {e.sets} x {e.reps}{used(e.id)}
                       </div>
                     </div>
                     <button
-                      className="btn-icon text-xl"
+                      className={cx("btn-icon text-xl", inGym.has(e.id) && "border-pitch bg-pitch text-paper hover:border-pitch")}
                       onClick={() => {
                         setGym([...s.gym, routineItem(e)]);
                         flash(`Agregado: ${e.title}`);
                       }}
-                      aria-label={`Agregar ${e.title}`}
+                      aria-label={inGym.has(e.id) ? `${e.title} ya está; agregar otra vez` : `Agregar ${e.title}`}
                     >
-                      +
+                      {inGym.has(e.id) ? "✓" : "+"}
                     </button>
                   </li>
                 ))}
@@ -482,6 +503,11 @@ export default function SessionEdit() {
             </div>
           )}
 
+          {editing && s.id && (
+            <Link to={`/app/sesiones/nueva?copiar=${s.id}`} className="btn-ghost self-start">
+              Duplicar para otro día
+            </Link>
+          )}
           {editing && (
             <button
               className="self-start text-sm font-semibold text-rival hover:underline"

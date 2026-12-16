@@ -6,7 +6,7 @@ import { lastLoads, loadInputValue, normalizeLoad, sessionMinutes, setsText } fr
 import { sessionHref } from "~/lib/session-text";
 import { getStore, type LogInput } from "~/lib/store";
 import type { Player } from "~/lib/types";
-import { cx, formatDate, initials, todayLocal } from "~/lib/util";
+import { cx, formatDate, initials, todayLocal, enterNext } from "~/lib/util";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const store = getStore();
@@ -231,12 +231,12 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                           <label className="flex items-center gap-3">
                             <span className="label mb-0">Minutos</span>
-                            <input className="field w-24 text-center" type="number" inputMode="numeric" id={`min-${p.id}`} min={0} max={600} value={r.minutes} onChange={(e) => upd(p.id, { minutes: Math.max(0, Math.min(600, Number(e.target.value) || 0)) })} />
+                            <input className="field w-24 text-center" type="number" inputMode="numeric" id={`min-${p.id}`} data-next enterKeyHint="next" onKeyDown={enterNext} min={0} max={600} value={r.minutes} onChange={(e) => upd(p.id, { minutes: Math.max(0, Math.min(600, Number(e.target.value) || 0)) })} />
                           </label>
                           {match && (
                             <label className="flex items-center gap-3">
                               <span className="label mb-0">Goles</span>
-                              <input className="field w-20 text-center" inputMode="numeric" id={`goals-${p.id}`} value={r.goals} placeholder="0" onChange={(e) => upd(p.id, { goals: e.target.value.replace(/\D/g, "").slice(0, 2) })} />
+                              <input className="field w-20 text-center" inputMode="numeric" id={`goals-${p.id}`} data-next enterKeyHint="next" onKeyDown={enterNext} value={r.goals} placeholder="0" onChange={(e) => upd(p.id, { goals: e.target.value.replace(/\D/g, "").slice(0, 2) })} />
                             </label>
                           )}
                         </div>
@@ -274,10 +274,10 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
                                     </span>
                                   </p>
                                   <div className="mt-1 grid grid-cols-3 items-center gap-2">
-                                    <input className="field px-2 text-center" inputMode="numeric" id={`sets-${p.id}-${it.uid}`} aria-label={`Series de ${p.name} en ${name}`} value={v.sets} onChange={(ev) => updGym(p.id, it.uid, { sets: ev.target.value.replace(/\D/g, "").slice(0, 2) })} />
-                                    <input className="field px-2 text-center" id={`reps-${p.id}-${it.uid}`} aria-label={`Repeticiones de ${p.name} en ${name}`} value={v.reps} onChange={(ev) => updGym(p.id, it.uid, { reps: ev.target.value.slice(0, 40) })} placeholder="reps" />
+                                    <input className="field px-2 text-center" inputMode="numeric" id={`sets-${p.id}-${it.uid}`} data-next enterKeyHint="next" onKeyDown={enterNext} aria-label={`Series de ${p.name} en ${name}`} value={v.sets} onChange={(ev) => updGym(p.id, it.uid, { sets: ev.target.value.replace(/\D/g, "").slice(0, 2) })} />
+                                    <input className="field px-2 text-center" id={`reps-${p.id}-${it.uid}`} data-next enterKeyHint="next" onKeyDown={enterNext} aria-label={`Repeticiones de ${p.name} en ${name}`} value={v.reps} onChange={(ev) => updGym(p.id, it.uid, { reps: ev.target.value.slice(0, 40) })} placeholder="reps" />
                                     <span className="relative">
-                                      <input className="field px-2 pr-8 text-center" inputMode="decimal" id={`kg-${p.id}-${it.uid}`} aria-label={`Kilos de ${p.name} en ${name}`} value={v.kg} placeholder={prev?.load ? loadInputValue(prev.load) : "–"} onChange={(ev) => updGym(p.id, it.uid, { kg: ev.target.value })} />
+                                      <input className="field px-2 pr-8 text-center" inputMode="decimal" id={`kg-${p.id}-${it.uid}`} data-next enterKeyHint="next" onKeyDown={enterNext} aria-label={`Kilos de ${p.name} en ${name}`} value={v.kg} placeholder={prev?.load ? loadInputValue(prev.load) : "–"} onChange={(ev) => updGym(p.id, it.uid, { kg: ev.target.value })} />
                                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-mute">kg</span>
                                     </span>
                                   </div>

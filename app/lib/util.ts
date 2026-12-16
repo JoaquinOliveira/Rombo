@@ -48,3 +48,15 @@ export function accessToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** Enter en un campo de carga pasa al siguiente campo marcado con data-next (planillas largas sin mouse). */
+export function enterNext(e: { key: string; currentTarget: HTMLElement; preventDefault: () => void }) {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const all = [...document.querySelectorAll<HTMLInputElement>("input[data-next]")];
+  const next = all[all.indexOf(e.currentTarget as HTMLInputElement) + 1];
+  if (next) {
+    next.focus();
+    next.select();
+  } else e.currentTarget.blur();
+}

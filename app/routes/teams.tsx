@@ -6,7 +6,7 @@ import { useAppData } from "./app-layout";
 import { Empty, PageHeader } from "~/components/bits";
 import { GroupForm, PlayerForm } from "~/components/TeamForms";
 import { getStore } from "~/lib/store";
-import { initials } from "~/lib/util";
+import { initials, norm } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
@@ -20,6 +20,10 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
   const { revalidate } = useRevalidator();
   const [adding, setAdding] = useState<"group" | "player" | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [q, setQ] = useState("");
+  const [only, setOnly] = useState("");
+  const nq = norm(q);
+  const shown = players.filter((p) => (!nq || norm(`${p.name} ${p.position}`).includes(nq)) && (!only || p.groupIds.includes(only)));
   const gById = new Map(groups.map((g) => [g.id, g]));
 
   return (
@@ -97,9 +101,25 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
             />
           </div>
         )}
-        {players.length ? (
+        {players.length > 6 && (
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+            <input className="field sm:max-w-xs" type="search" id="players-q" placeholder="Buscar por nombre o puesto" aria-label="Buscar jugador" value={q} onChange={(e) => setQ(e.target.value)} />
+            {groups.length > 1 && (
+              <select className="field sm:w-auto" id="players-group" aria-label="Filtrar por grupo" value={only} onChange={(e) => setOnly(e.target.value)}>
+                <option value="">Todos los grupos</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+        {players.length > 0 && !shown.length && <p className="rounded-2xl bg-white p-4 text-soft">Nadie coincide con “{q}”.</p>}
+        {shown.length ? (
           <ul className="divide-y divide-sand rounded-2xl bg-white">
-            {players.map((p) => (
+            {shown.map((p) => (
               <li key={p.id}>
                 <Link to={`/app/jugadores/${p.id}`} className="flex items-center gap-3 p-3 hover:bg-paper">
                   <span className="grid size-10 flex-none place-items-center rounded-full bg-paper-2 font-bold">{initials(p.name)}</span>
@@ -121,7 +141,7 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
         ) : (
-          adding !== "player" && <Empty title="Sin jugadores todavía">Cargalos para asignarles rutinas individuales, por ejemplo a quien vuelve de una lesión.</Empty>
+          !players.length && adding !== "player" && <Empty title="Sin jugadores todavía">Cargalos para asignarles rutinas individuales, por ejemplo a quien vuelve de una lesión.</Empty>
         )}
       </section>
     </div>
