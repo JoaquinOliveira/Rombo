@@ -141,23 +141,27 @@ export const fmtWeek = (iso: string) => {
   return `${d.getDate()}/${d.getMonth() + 1}`;
 };
 
-/** Último peso que hizo un jugador en cada ejercicio de gimnasio (clave: id del ejercicio). */
+/** Lo último que hizo un jugador en cada ejercicio de gimnasio (clave: id del ejercicio). */
 export function lastLoads(playerId: string, sessions: TrainingSession[], logs: WorkoutLog[], exceptSession?: string) {
   const byId = new Map(sessions.map((s) => [s.id, s]));
-  const out = new Map<string, { load: string; date: string }>();
+  const out = new Map<string, { load: string; sets: number | null; reps: string; date: string }>();
   for (const l of logs) {
     if (l.playerId !== playerId || !l.done || l.sessionId === exceptSession) continue;
     const s = byId.get(l.sessionId);
     if (!s) continue;
     for (const it of s.gym) {
       const load = (l.loads[it.uid] ?? "").trim();
-      if (!load) continue;
+      const w = l.work?.[it.uid];
+      if (!load && !w) continue;
       const prev = out.get(it.exerciseId);
-      if (!prev || prev.date < l.date) out.set(it.exerciseId, { load, date: l.date });
+      if (!prev || prev.date < l.date) out.set(it.exerciseId, { load, sets: w?.sets ?? null, reps: w?.reps ?? "", date: l.date });
     }
   }
   return out;
 }
+
+/** "4 x 6": series y repeticiones, si hay. */
+export const setsText = (sets: number | null | undefined, reps: string | undefined) => (sets && reps ? `${sets} x ${reps}` : reps || (sets ? `${sets} series` : ""));
 
 /** "60" → "60 kg". Lo que no es un número solo ("banda roja", "3 x 8") queda igual. */
 export const normalizeLoad = (v: string) => {
@@ -168,10 +172,14 @@ export const normalizeLoad = (v: string) => {
 /** Para mostrar el peso en un campo numérico: "60 kg" → "60". */
 export const loadInputValue = (v: string) => v.replace(/\s*kg\s*$/i, "");
 
-/** "Sentadilla 60 kg · Remo 20 kg": los pesos de un registro, en el orden de la rutina. */
-export function loadSummary(s: Pick<TrainingSession, "gym">, l: Pick<WorkoutLog, "loads">) {
+/** "Sentadilla 4 x 6 · 60 kg — Remo 3 x 10 · 20 kg": lo que hizo en el gimnasio, en el orden de la rutina. */
+export function loadSummary(s: Pick<TrainingSession, "gym">, l: Pick<WorkoutLog, "loads" | "work">) {
   return s.gym
-    .filter((it) => (l.loads[it.uid] ?? "").trim())
-    .map((it) => `${gymById.get(it.exerciseId)?.title ?? "Ejercicio"} ${l.loads[it.uid]!.trim()}`)
-    .join(" · ");
+    .map((it) => {
+      const w = l.work?.[it.uid];
+      const parts = [setsText(w?.sets, w?.reps), (l.loads[it.uid] ?? "").trim()].filter(Boolean);
+      return parts.length ? `${gymById.get(it.exerciseId)?.title ?? "Ejercicio"} ${parts.join(" · ")}` : "";
+    })
+    .filter(Boolean)
+    .join(" — ");
 }

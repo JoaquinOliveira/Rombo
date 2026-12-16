@@ -617,3 +617,8 @@ revoke execute on function public.fill_log_owner() from public, anon, authentica
 drop function public.player_save_log(text, uuid, boolean, int, int, text, jsonb, date);
 drop policy "registros: el jugador carga los suyos" on public.workout_logs;
 drop policy "registros: el jugador edita los suyos" on public.workout_logs;
+
+-- ===== 20261221000000_series_reales.sql =====
+-- Lo que hizo cada jugador en cada ejercicio de gimnasio: series y repeticiones reales
+-- (clave: uid del ítem de la rutina). Los kilos siguen en "loads".
+alter table public.workout_logs add column work jsonb not null default '{}';

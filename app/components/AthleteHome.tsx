@@ -50,7 +50,7 @@ function SessionCard({ s, log, exercises }: { s: TrainingSession; log?: WorkoutL
       </div>
       {loads && (
         <p className="mt-3 rounded-lg bg-paper p-2 text-sm">
-          <b>Pesos:</b> {loads}
+          <b>Gimnasio:</b> {loads}
         </p>
       )}
       {log?.notes && <p className="mt-2 rounded-lg bg-paper p-2 text-sm">Nota del profe: “{log.notes}”</p>}

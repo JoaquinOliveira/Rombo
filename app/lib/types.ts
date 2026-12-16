@@ -161,6 +161,8 @@ export interface WorkoutLog {
   notes: string;
   /** Carga real por ejercicio de gimnasio (clave: uid del ítem de la rutina). */
   loads: Record<string, string>;
+  /** Series y repeticiones que hizo en cada ejercicio de gimnasio (clave: uid del ítem). */
+  work: Record<string, { sets: number | null; reps: string }>;
   /** Quién lo cargó: el jugador desde su link o el entrenador (asistencia). */
   source: "player" | "coach";
   createdAt: string;

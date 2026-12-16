@@ -218,7 +218,7 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
                   )}
                   {l && loadSummary(s, l) && (
                     <p className="px-2 text-sm">
-                      <span className="text-soft">Pesos:</span> {loadSummary(s, l)}
+                      <span className="text-soft">Gimnasio:</span> {loadSummary(s, l)}
                     </p>
                   )}
                 </li>

@@ -32,7 +32,7 @@ const fillPlayer = (p: Player & { inviteCode?: string; linkedUserId?: string | n
   const { inviteCode: _c, linkedUserId: _l, ...rest } = p;
   return { ...rest, accessToken: p.accessToken || accessToken(), lastSeenAt: p.lastSeenAt ?? null };
 };
-const fillLog = (l: WorkoutLog): WorkoutLog => ({ ...l, source: l.source ?? "player" });
+const fillLog = (l: WorkoutLog): WorkoutLog => ({ ...l, source: l.source ?? "player", work: l.work ?? {} });
 
 /** Completa los campos que no tenían las sesiones guardadas antes del gimnasio y los grupos. */
 const fillSession = (s: TrainingSession): TrainingSession => ({ ...s, gym: s.gym ?? [], period: s.period ?? "", groupIds: s.groupIds ?? [], playerIds: s.playerIds ?? [] });
@@ -429,6 +429,7 @@ const toLog = (r: Row): WorkoutLog => ({
   minutes: r.minutes ?? null,
   notes: r.notes ?? "",
   loads: r.loads ?? {},
+  work: r.work ?? {},
   source: r.source ?? "player",
   createdAt: r.created_at,
   updatedAt: r.updated_at,
@@ -444,6 +445,7 @@ const logRow = (l: LogInput) => ({
   minutes: l.minutes,
   notes: l.notes,
   loads: l.loads,
+  work: l.work,
 });
 
 const toNotice = (r: Row): Notice => ({ id: r.id, ownerId: r.owner_id, body: r.body, groupIds: r.group_ids ?? [], createdAt: r.created_at });
