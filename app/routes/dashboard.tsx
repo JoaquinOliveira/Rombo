@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
 import { CycleChip } from "~/components/ScheduleBits";
 import { useAppData } from "./app-layout";
-import { Fab, newActions } from "~/components/Fab";
+import { Fab, NewButtons, newActions } from "~/components/Fab";
 import { PENDING_CLUB } from "~/components/ClubCard";
 import { getScope } from "~/lib/scope";
 import { SessionRow } from "~/components/SessionRow";
@@ -69,6 +69,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             ))}
           </p>
         )}
+        <NewButtons className="mt-5" actions={newActions(area, { fecha: today })} />
       </header>
 
       {invited && (

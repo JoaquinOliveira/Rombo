@@ -53,7 +53,7 @@ const ok = (cond, msg) => {
   await p.goto(U + "/app/grupos");
   await p.click("text=+ Nuevo grupo");
   await p.fill("#group-name", "Sub-12 A");
-  await p.selectOption("#group-cat", "Sub-12");
+  await p.fill("#group-cat", "Sub-12");
   await p.click("form button.btn-primary");
   await p.waitForSelector("a:has-text('Sub-12 A')");
   await p.click("text=+ Nuevo grupo");

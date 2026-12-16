@@ -4,7 +4,7 @@ import type { Route } from "./+types/group-detail";
 import { useAppData } from "./app-layout";
 import { BackLink } from "~/components/BackLink";
 import { AlertList, Meter, Stat, WeekBars } from "~/components/Charts";
-import { Fab, newActions } from "~/components/Fab";
+import { Fab, NewButtons, newActions } from "~/components/Fab";
 import { StatusBadge } from "~/components/PlayerBits";
 import { CycleCard, CycleChip, ScheduleCard } from "~/components/ScheduleBits";
 import { SessionRow } from "~/components/SessionRow";
@@ -100,6 +100,7 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
             {cycle && <CycleChip cycle={cycle} />}
           </p>
         </div>
+        <NewButtons actions={newActions(area, { grupo: group.id })} />
         <button type="button" className="btn-ghost min-h-10 px-4 text-sm" onClick={() => setEditing((x) => !x)} aria-expanded={editing}>
           {editing ? "Cerrar" : "Editar"}
         </button>

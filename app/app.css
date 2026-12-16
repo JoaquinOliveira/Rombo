@@ -99,6 +99,20 @@
 }
 
 @layer base {
+  /* Desplegables: flecha propia con aire a la derecha (la del navegador queda pegada al borde). */
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238a92a2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    background-size: 1.1rem;
+    padding-right: 2.6rem !important;
+  }
+  /* Los campos con sugerencias no muestran el triangulito del navegador. */
+  input[list]::-webkit-calendar-picker-indicator {
+    display: none !important;
+  }
   /* Todo lo que se toca muestra la manito (Tailwind 4 la saca de los botones). */
   a[href], button:not(:disabled), [role="button"], [role="tab"], select, summary, label[for], input[type="checkbox"], input[type="radio"], input[type="file"] {
     cursor: pointer;

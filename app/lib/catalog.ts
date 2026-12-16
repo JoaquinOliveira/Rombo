@@ -30,6 +30,11 @@ export const CATEGORIES = [
   "Primera",
   "Femenino",
   "Veteranos",
+  "Amateur",
+  "Senior",
+  "Recreativo",
+  "Escuelita",
+  "Individual",
 ];
 
 export const ROLES = ["Entrenador", "Ayudante de campo", "Preparador físico", "Coordinador"];

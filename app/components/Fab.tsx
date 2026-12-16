@@ -73,3 +73,17 @@ export function Fab({ actions, label = "Crear" }: { actions: FabAction[]; label?
     </>
   );
 }
+
+/** En la compu, lo mismo que el "+" del celular pero como botones (el primero, destacado). */
+export function NewButtons({ actions, className = "" }: { actions: FabAction[]; className?: string }) {
+  if (!actions.length) return null;
+  return (
+    <div className={`hidden flex-wrap items-center gap-2 md:flex print:hidden ${className}`}>
+      {actions.map((a, i) => (
+        <Link key={a.to} viewTransition to={a.to} className={`${i === 0 ? "btn-accent" : "btn-ghost"} min-h-10 px-4 text-sm`}>
+          + {a.label}
+        </Link>
+      ))}
+    </div>
+  );
+}

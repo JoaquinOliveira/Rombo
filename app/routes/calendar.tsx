@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/calendar";
-import { Fab, newActions } from "~/components/Fab";
+import { Fab, NewButtons, newActions } from "~/components/Fab";
 import { CycleChip } from "~/components/ScheduleBits";
 import { CYCLES, cycleOf, newSessionHref, SLOT_KIND, slotsBetween, type SlotOnDay } from "~/lib/schedule";
 import { inArea, scoped } from "~/lib/scope";
@@ -133,6 +133,11 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
         )}
       </div>
 
+      <div className="hidden items-center gap-3 md:flex">
+        <span className="text-sm text-soft">Para el {longDay(selected).toLowerCase()}:</span>
+        <NewButtons actions={newActions(area, { fecha: selected, grupo: group?.id })} />
+      </div>
+
       {view === "month" ? (
         <section className="card p-3 md:p-4" aria-label={`Calendario de ${monthLabel}`}>
           <div className="grid grid-cols-[6px_repeat(7,1fr)] gap-x-1 pb-1 text-center text-xs font-semibold text-mute">
@@ -164,7 +169,7 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
                       onClick={() => set({ dia: d, mes: d.slice(0, 7) })}
                       aria-label={`${longDay(d)}${kinds.length ? `: ${kinds.map((k) => KIND_LABEL[k]).join(", ")}` : ""}${pending ? ", hay algo por armar" : ""}`}
                       aria-pressed={isSel}
-                      className={cx("tap flex aspect-square min-h-11 flex-col items-center justify-center gap-1 rounded-xl", isSel ? "bg-ink text-paper" : d === today ? "bg-orange/15" : "", !inMonth && !isSel && "opacity-35")}
+                      className={cx("tap flex aspect-square min-h-11 flex-col items-center justify-center gap-1 rounded-xl md:aspect-auto md:h-16", isSel ? "bg-ink text-paper" : d === today ? "bg-orange/15" : "", !inMonth && !isSel && "opacity-35")}
                     >
                       <span className={cx("text-sm font-semibold leading-none md:text-base", d === today && !isSel && "text-rust")}>{dayNum(d)}</span>
                       <span className="flex h-1.5 items-center gap-0.5">

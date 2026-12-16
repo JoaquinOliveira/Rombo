@@ -35,12 +35,19 @@ export function GroupForm({ initial, categories, onSave, onCancel, submit = "Gua
         </label>
         <label>
           <span className="label">Categoría</span>
-          <select className="field" id="group-cat" value={g.category} onChange={(e) => setG({ ...g, category: e.target.value })}>
-            <option value="">Sin categoría</option>
+          <input className="field" id="group-cat" list="group-cats" maxLength={40} value={g.category} onChange={(e) => setG({ ...g, category: e.target.value })} placeholder="Ej.: Amateur, Sub-14, Veteranos" autoComplete="off" />
+          <datalist id="group-cats">
             {cats.map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c} />
             ))}
-          </select>
+          </datalist>
+          <span className="mt-2 flex flex-wrap gap-1.5" aria-label="Categorías sugeridas">
+            {["Amateur", "Recreativo", "Individual", "Veteranos", "Femenino", "Primera", "Sub-14"].map((c) => (
+              <button key={c} type="button" className="chip min-h-8 px-2.5 text-xs" aria-pressed={g.category === c} onClick={() => setG({ ...g, category: g.category === c ? "" : c })}>
+                {c}
+              </button>
+            ))}
+          </span>
         </label>
       </div>
       <div>

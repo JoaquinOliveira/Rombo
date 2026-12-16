@@ -144,7 +144,7 @@ export function ClubCard({ club, me, mode, suggested }: { club: Club | null; me:
               </span>
               {admin && club.areasReady && (
                 <select
-                  className="field order-last min-h-10 w-full py-1 pr-8 text-sm sm:order-none sm:w-auto sm:flex-none"
+                  className="field order-last min-h-10 w-full py-1 text-sm sm:order-none sm:w-auto sm:flex-none"
                   aria-label={`Área de ${m.fullName}`}
                   value={m.area}
                   disabled={busy}
