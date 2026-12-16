@@ -712,7 +712,10 @@ export async function flushOutbox(): Promise<number> {
     sent++;
     writeJson(key, queue);
   }
-  if (sent) outboxChanged();
+  if (sent) {
+    forgetMemo();
+    outboxChanged();
+  }
   return sent;
 }
 
@@ -1028,14 +1031,88 @@ const supabaseStore: Store = {
   },
 };
 
+/*
+ * Memoria de lo leído, para que cambiar de pestaña sea instantáneo como en una
+ * app: lo recién leído se reusa tal cual; lo de hace un rato se muestra al toque
+ * y se vuelve a pedir por atrás (si cambió algo, la pantalla se actualiza sola).
+ * Cualquier cambio que haga el entrenador borra la memoria.
+ */
+const FRESH = 15_000;
+const STALE = 10 * 60_000;
+const memo = new Map<string, { v: unknown; at: number }>();
+const inflight = new Map<string, Promise<unknown>>();
+let memoGen = 0;
+export function forgetMemo() {
+  memo.clear();
+  inflight.clear();
+  memoGen++;
+}
+function fetchMemo(k: string, run: () => Promise<unknown>) {
+  let p = inflight.get(k);
+  if (!p) {
+    const gen = memoGen;
+    p = run()
+      .then((v) => {
+        if (gen === memoGen) memo.set(k, { v, at: Date.now() });
+        return v;
+      })
+      .finally(() => {
+        if (inflight.get(k) === p) inflight.delete(k);
+      });
+    inflight.set(k, p);
+  }
+  return p;
+}
+async function memoRead(k: string, run: () => Promise<unknown>) {
+  const m = memo.get(k);
+  const age = m ? Date.now() - m.at : Infinity;
+  if (m && age < FRESH) return m.v;
+  if (m && age < STALE) {
+    const before = JSON.stringify(m.v);
+    fetchMemo(k, run)
+      .then((v) => {
+        if (JSON.stringify(v) !== before) window.dispatchEvent(new Event("rombo:data"));
+      })
+      .catch(() => {});
+    return m.v;
+  }
+  return fetchMemo(k, run);
+}
+
 // Lo que se lee queda guardado para abrir la app sin señal (en la cancha).
-for (const k of ["getProfile", "listMyExercises", "listSessions", "listGroups", "listPlayers", "listLogs", "listNotices", "listGymExercises", "listTests"] as const) {
+const READS = ["getProfile", "listMyExercises", "listSessions", "listGroups", "listPlayers", "listLogs", "listNotices", "listGymExercises", "listTests"] as const;
+for (const k of READS) {
   const run = (supabaseStore[k] as () => Promise<unknown>).bind(supabaseStore);
-  (supabaseStore as unknown as Record<string, () => Promise<unknown>>)[k] = async () => {
+  const read = async () => {
     const v = await cached(k, run);
     if (k === "listGymExercises") registerGymExercises(v as GymExercise[]);
     return v;
   };
+  (supabaseStore as unknown as Record<string, () => Promise<unknown>>)[k] = () => memoRead(k, read);
+}
+{
+  const run = supabaseStore.getClub.bind(supabaseStore);
+  supabaseStore.getClub = () => memoRead("getClub", run) as ReturnType<Store["getClub"]>;
+}
+// Todo lo que escribe borra la memoria (antes y después, por si algo leía en el medio).
+for (const k of Object.keys(supabaseStore) as (keyof Store)[]) {
+  if (!/^(save|delete|set|create|join|leave|remove|renew|update|accept|signOut)/.test(k)) continue;
+  const run = (supabaseStore[k] as (...a: unknown[]) => Promise<unknown>).bind(supabaseStore);
+  (supabaseStore as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[k] = async (...a: unknown[]) => {
+    forgetMemo();
+    try {
+      return await run(...a);
+    } finally {
+      forgetMemo();
+    }
+  };
+}
+
+/** Lee por adelantado lo que usan las otras pestañas, para que abran al instante. */
+export function warmUp() {
+  const s = getStore();
+  if (s.mode !== "supabase") return;
+  for (const k of READS) void (s[k] as () => Promise<unknown>)().catch(() => {});
 }
 
 /** Devuelve la versión del almacenamiento que corresponde a este navegador. */

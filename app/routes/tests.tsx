@@ -59,7 +59,7 @@ export default function Tests({ loaderData }: Route.ComponentProps) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <PageHeader eyebrow="Seguimiento" title="Tests físicos" />
       {!players.length ? (
         <Empty title="Primero cargá a tus jugadores">

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, redirect, useLocation, useNavigate, useRevalidator, useRouteLoaderData } from "react-router";
+import { Link, NavLink, Outlet, redirect, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/app-layout";
 import { Avatar } from "~/components/bits";
 import { ClubMark, Wordmark } from "~/components/Logo";
-import { ensureGym, flushOutbox, getStore, pendingUploads, type Club } from "~/lib/store";
+import { ensureGym, flushOutbox, getStore, pendingUploads, warmUp, type Club } from "~/lib/store";
 import type { AppUser, Profile } from "~/lib/types";
 import { getScope, setScope, type Scope } from "~/lib/scope";
 import { cx, initials } from "~/lib/util";
+import { rememberScreen } from "~/lib/crumbs";
 
 export async function clientLoader() {
   const store = getStore();
@@ -183,12 +184,7 @@ function useAppGestures(tabs: string[]) {
         const links = [...sec.querySelectorAll<HTMLAnchorElement>("a")];
         const i = links.findIndex((l) => l.getAttribute("aria-current") === "page");
         const to = links[i + (dir === "next" ? 1 : -1)];
-        if (to) {
-          root.dataset.nav = dir === "next" ? "forward" : "back";
-          to.dataset.nav = root.dataset.nav;
-          to.click();
-          to.dataset.nav = "tab";
-        }
+        to?.click();
         return;
       }
       // 3) En una pantalla de adentro, deslizar a la derecha es volver.
@@ -220,14 +216,44 @@ function useAppGestures(tabs: string[]) {
   }, [navigate, tabsKey]);
 }
 
+/** Datos al día y las otras pestañas listas para abrir al instante. */
+function useFreshData() {
+  const { revalidate } = useRevalidator();
+  useEffect(() => {
+    const t = setTimeout(warmUp, 600);
+    const fresh = () => void revalidate();
+    window.addEventListener("rombo:data", fresh);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("rombo:data", fresh);
+    };
+  }, [revalidate]);
+}
+
+/** Una línea finita arriba mientras carga una pantalla que tarda (no aparece si es al toque). */
+function RouteProgress() {
+  const busy = useNavigation().state === "loading";
+  return <div aria-hidden="true" className="route-progress" data-on={busy || undefined} />;
+}
+
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { profile, mode, club } = loaderData;
   // El de gimnasio entra directo a su biblioteca.
   const nav = NAV.map((n) => (n.to === "/app/ejercicios" && club?.area === "gym" ? { ...n, to: "/app/gimnasio", also: ["/app/ejercicios"] } : n));
   const branded = !!club && (!!club.logo || !!club.color);
   const { pathname } = useLocation();
-  const active = (n: (typeof NAV)[number], isActive: boolean) => isActive || !!n.also?.some((a) => pathname.startsWith(a));
+  // La pestaña a la que vas se marca al tocarla, aunque la pantalla todavía esté cargando.
+  const going = useNavigation().location?.pathname ?? pathname;
+  const active = (n: (typeof NAV)[number]) => (n.end ? going === n.to : going.startsWith(n.to)) || !!n.also?.some((a) => going.startsWith(a));
   useAppGestures(nav.map((n) => n.to));
+  useFreshData();
+  const { search } = useLocation();
+  const navState = useNavigation().state;
+  useEffect(() => {
+    if (navState !== "idle") return;
+    const t = setTimeout(() => rememberScreen(pathname + search), 50);
+    return () => clearTimeout(t);
+  }, [pathname, search, navState]);
   const navigate = useNavigate();
   const exitDemo = async () => {
     await getStore().signOut();
@@ -243,6 +269,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
           </button>
         </div>
       )}
+      <RouteProgress />
       {mode === "supabase" && <ConnectionBar />}
       <header className="sticky top-0 z-20 pt-[env(safe-area-inset-top)] border-b border-sand bg-paper/90 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:gap-6">
@@ -252,7 +279,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
           </NavLink>
           <nav className="ml-4 hidden gap-1 md:flex" aria-label="Principal">
             {nav.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("rounded-lg px-3 py-2 font-medium", active(n, isActive) ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
+              <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={() => cx("rounded-lg px-3 py-2 font-medium transition-colors", active(n) ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
                 {n.label}
               </NavLink>
             ))}
@@ -277,10 +304,10 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
       </footer>
       <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 backdrop-blur md:hidden print:hidden" aria-label="Principal">
         {nav.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("tap group flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold leading-none", active(n, isActive) ? "text-ink" : "text-mute")}>
-            {({ isActive }) => (
+          <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={() => cx("tap group flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold leading-none", active(n) ? "text-ink" : "text-mute")}>
+            {() => (
               <>
-                <span className={cx("grid h-7 w-11 place-items-center rounded-full transition-colors", active(n, isActive) && "bg-ink/10 text-orange")}>
+                <span className={cx("grid h-7 w-11 place-items-center rounded-full transition-colors", active(n) && "bg-ink/10 text-orange")}>
                   <Icon d={n.icon} small />
                 </span>
                 {n.label}

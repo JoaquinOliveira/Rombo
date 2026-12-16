@@ -29,7 +29,7 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
   const gById = new Map(groups.map((g) => [g.id, g]));
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="mx-auto flex max-w-4xl flex-col gap-10">
       <PageHeader eyebrow="Plantel" title="Grupos y jugadores" />
 
       <section>

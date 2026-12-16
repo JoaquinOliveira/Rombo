@@ -68,9 +68,9 @@ export function Spark({ points }: { points: LoadPoint[] }) {
 
 export function Stat({ value, label, hint }: { value: React.ReactNode; label: string; hint?: string }) {
   return (
-    <div className="card p-4">
+    <div className="card min-w-0 p-4 max-sm:px-3">
       <p className="font-display text-3xl font-bold leading-none md:text-4xl">{value}</p>
-      <p className="mt-1.5 text-sm text-soft">{label}</p>
+      <p className="mt-1.5 text-sm leading-snug text-soft hyphens-auto [overflow-wrap:anywhere]" lang="es">{label}</p>
       {hint && <p className="mt-0.5 text-xs text-mute">{hint}</p>}
     </div>
   );

@@ -25,16 +25,17 @@ export function SectionTabs<K extends string>({ tabs, current, label }: { tabs: 
   }, [current]);
   return (
     <nav ref={nav} className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0" aria-label={label}>
-      <ul className="flex w-max gap-1 rounded-2xl bg-paper-2 p-1">
+      <ul className="flex w-max min-w-full gap-1 rounded-2xl bg-paper-2 p-1 md:min-w-0">
         {tabs.map((t) => (
-          <li key={t.key}>
+          <li key={t.key} className="flex-1 md:flex-none">
             <Link
               to={t.key === tabs[0]!.key ? "?" : `?ver=${t.key}`}
               replace
               preventScrollReset
+              viewTransition
               data-nav="tab"
               aria-current={t.key === current ? "page" : undefined}
-              className={cx("tap flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-semibold", t.key === current ? "seg-on text-ink shadow-sm" : "text-soft hover:text-ink")}
+              className={cx("tap flex min-h-10 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2.5 text-[13px] font-semibold transition-colors md:gap-1.5 md:px-4 md:text-sm", t.key === current ? "seg-on text-ink shadow-sm" : "text-soft hover:text-ink")}
             >
               {t.label}
               {t.count !== undefined && <span className={cx("rounded-full px-1.5 text-xs", t.key === current ? "bg-paper-2" : "bg-paper")}>{t.count}</span>}

@@ -42,7 +42,7 @@ export default function Onboarding({ loaderData }: Route.ComponentProps) {
           {getStore().mode === "demo" ? "‹ Volver" : "Salir"}
         </button>
       </div>
-      <p className="eyebrow mt-10">Paso 1 de 1</p>
+      <p className="eyebrow mt-10">Bienvenido</p>
       <h1 className="mt-2 text-4xl font-bold">Armemos tu perfil de entrenador</h1>
       <p className="mt-2 text-soft">Te lleva un minuto. Después lo podés cambiar cuando quieras.</p>
       <div className="card mt-8 flex flex-col gap-6 p-6">

@@ -49,7 +49,8 @@ export default function Gym() {
       </section>
 
       <div className="mb-6 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <input className="field md:max-w-sm" type="search" id="gym-q" placeholder="Buscar: nórdico, core…" aria-label="Buscar ejercicio de gimnasio" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="chip-row" role="group" aria-label="Categoría">
           <button className="chip" aria-pressed={cat === ""} onClick={() => setCat("")}>
             Todos
           </button>
@@ -59,7 +60,6 @@ export default function Gym() {
               {GYM_CATEGORIES[k].name}
             </button>
           ))}
-          <input className="field w-full sm:ml-auto sm:max-w-xs" type="search" id="gym-q" placeholder="Buscar: nórdico, core…" aria-label="Buscar ejercicio de gimnasio" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
 

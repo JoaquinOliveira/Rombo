@@ -42,7 +42,8 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
       <LibraryTabs active="field" />
 
       <div className="mb-6 flex flex-col gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Origen">
+        <input className="field md:max-w-sm" type="search" id="ex-q" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="chip-row" role="group" aria-label="Origen">
           {(
             [
               ["all", "Todos"],
@@ -54,9 +55,8 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
               {n}
             </button>
           ))}
-          <input className="field w-full sm:ml-auto sm:max-w-xs" type="search" id="ex-q" placeholder="Buscar ejercicio" aria-label="Buscar ejercicio" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Bloque">
+        <div className="chip-row" role="group" aria-label="Bloque">
           <button className="chip" aria-pressed={phase === ""} onClick={() => setPhase("")}>
             Todos los bloques
           </button>
@@ -67,7 +67,7 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Edad">
+        <div className="chip-row" role="group" aria-label="Edad">
           <button className="chip" aria-pressed={age === ""} onClick={() => setAge("")}>
             Todas las edades
           </button>

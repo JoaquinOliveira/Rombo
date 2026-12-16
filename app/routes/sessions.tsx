@@ -45,7 +45,7 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
   const rank = (s: TrainingSession) => (!s.date ? 2 : s.date >= today ? 0 : 1);
   const ordered = [...list].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? a.date!.localeCompare(b.date!) : (b.date ?? "").localeCompare(a.date ?? "")));
   return (
-    <div>
+    <div className="mx-auto max-w-4xl">
       <Fab label="Nueva" actions={newActions(area)} />
       <BackLink to="/app/calendario">Calendario</BackLink>
       <PageHeader eyebrow="Planificación" title="Todas las sesiones" fab>

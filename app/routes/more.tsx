@@ -27,6 +27,7 @@ export default function More() {
   const navigate = useNavigate();
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8">
+      <h1 className="sr-only">Más</h1>
       <Link viewTransition to="/app/perfil" className="card tap flex items-center gap-4 p-4">
         <Avatar profile={profile} size="size-14 text-xl" />
         <span className="min-w-0 flex-1">

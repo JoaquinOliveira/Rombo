@@ -153,6 +153,15 @@
 @utility field {
   @apply block w-full min-h-11 rounded-xl border border-sand bg-white px-3 text-base text-ink placeholder:text-mute focus:border-ink focus:outline-none;
 }
+/* Fichas de filtro: en el celular, una sola fila que se desliza; en la compu, se acomodan. */
+@utility chip-row {
+  @apply -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0;
+  scrollbar-width: none;
+  & > * {
+    flex: none;
+    white-space: nowrap;
+  }
+}
 @utility label {
   @apply mb-1 block text-sm font-medium text-soft;
 }
@@ -258,10 +267,25 @@ header.sticky {
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.22s;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+@media (min-width: 768px) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.18s;
+  }
+}
+/* Pestañas (abajo o de una página): la vieja se va rápido y la nueva aparece
+   apenas levantándose, como en las apps (sin deslizar todo). */
+html[data-nav="tab"]::view-transition-old(root) {
+  animation: vt-fade-out 0.09s ease-in both;
+}
+html[data-nav="tab"]::view-transition-new(root) {
+  animation: vt-rise-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both;
 }
 @media (max-width: 767px) {
+  /* Entrar a algo: la nueva pantalla llega desde la derecha y la anterior se corre un poco. */
   html[data-nav="forward"]::view-transition-old(root) {
     animation-name: vt-out-left;
   }
@@ -274,34 +298,69 @@ header.sticky {
   html[data-nav="back"]::view-transition-new(root) {
     animation-name: vt-in-left;
   }
+  html[data-nav="forward"]::view-transition-new(root),
+  html[data-nav="back"]::view-transition-old(root) {
+    z-index: 1;
+    box-shadow: -8px 0 24px rgb(0 0 0 / 0.08);
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.995);
+  }
 }
 @keyframes vt-in-right {
   from {
-    transform: translateX(28%);
-    opacity: 0;
+    transform: translateX(100%);
   }
 }
 @keyframes vt-out-left {
   to {
-    transform: translateX(-12%);
-    opacity: 0;
+    transform: translateX(-25%);
+    opacity: 0.6;
   }
 }
 @keyframes vt-in-left {
   from {
-    transform: translateX(-12%);
-    opacity: 0;
+    transform: translateX(-25%);
+    opacity: 0.6;
   }
 }
 @keyframes vt-out-right {
   to {
-    transform: translateX(28%);
-    opacity: 0;
+    transform: translateX(100%);
   }
 }
-html[data-nav="tab"]::view-transition-old(root),
-html[data-nav="tab"]::view-transition-new(root) {
-  animation-duration: 0.14s;
+
+/* Línea de carga: aparece solo si la pantalla tarda más de un instante. */
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+  transform-origin: left;
+  transform: scaleX(0);
+  opacity: 0;
+  background: var(--color-orange);
+}
+.route-progress[data-on] {
+  opacity: 1;
+  animation: route-progress 2.4s cubic-bezier(0.1, 0.7, 0.2, 1) 0.18s both;
+}
+@keyframes route-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),

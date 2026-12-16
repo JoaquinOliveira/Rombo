@@ -28,7 +28,7 @@ export default function Notices({ loaderData }: Route.ComponentProps) {
   const whatsapp = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="mx-auto flex max-w-3xl flex-col gap-8">
       <PageHeader eyebrow="Comunicación" title="Avisos" />
       <form
         className="card flex flex-col gap-4"

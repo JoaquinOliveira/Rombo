@@ -10,7 +10,7 @@ import { BASE_EXERCISES } from "~/lib/base-exercises";
 import { CATEGORIES, PHASE_KEYS, PHASES } from "~/lib/catalog";
 import { GYM_CATEGORIES, GYM_CATEGORY_KEYS, allGymExercises, GYM_TEMPLATES, gymById, KEY_ZONES, routineMinutes, SEASON_PERIODS, ZONE_KEYS, ZONES } from "~/lib/gym";
 import { sessionText } from "~/lib/session-text";
-import { ensureGym, getStore, type SessionInput } from "~/lib/store";
+import { ensureGym, getStore, myArea, type SessionInput } from "~/lib/store";
 import type { Exercise, GymCategory, GymExercise, Phase, RoutineItem, SessionItem, Zone } from "~/lib/types";
 import { addDays } from "~/lib/stats";
 import { cx, norm, todayLocal, uid } from "~/lib/util";
@@ -19,7 +19,7 @@ type Part = "field" | "gym";
 
 export async function clientLoader({ params, request }: ClientLoaderFunctionArgs) {
   const store = getStore();
-  const [mine, groups, players, all] = await Promise.all([store.listMyExercises(), store.listGroups(), store.listPlayers(), store.listSessions(), ensureGym()]);
+  const [mine, groups, players, all, , area] = await Promise.all([store.listMyExercises(), store.listGroups(), store.listPlayers(), store.listSessions(), ensureGym(), myArea()]);
   // Cuántas veces usaste cada ejercicio: los más usados van primero al sumar.
   const usage: Record<string, number> = {};
   for (const x of all) for (const id of [...x.items.map((i) => i.exerciseId), ...x.gym.map((i) => i.exerciseId)]) usage[id] = (usage[id] ?? 0) + 1;
@@ -30,7 +30,7 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
     if (s.kind === "match") throw redirect(`/app/partidos/${s.id}`);
     const { createdAt, updatedAt, ...input } = s;
     const parts = { field: input.items.length > 0 || !input.gym.length, gym: input.gym.length > 0 };
-    return { input: input as SessionInput, exercises, groups, players, parts, editing: true, copied: false, usage };
+    return { input: input as SessionInput, exercises, groups, players, parts, editing: true, copied: false, usage, area };
   }
   const sp = new URL(request.url).searchParams;
   // Duplicar: misma sesión, una semana después (o hoy si eso ya pasó).
@@ -44,9 +44,10 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
       items: rest.items.map((i) => ({ ...i, uid: uid() })),
       gym: rest.gym.map((i) => ({ ...i, uid: uid() })),
     };
-    return { input, exercises, groups, players, parts: { field: input.items.length > 0 || !input.gym.length, gym: input.gym.length > 0 }, editing: false, copied: true, usage };
+    return { input, exercises, groups, players, parts: { field: input.items.length > 0 || !input.gym.length, gym: input.gym.length > 0 }, editing: false, copied: true, usage, area };
   }
-  const tipo = sp.get("tipo"); // cancha | gimnasio | ambos
+  // El de gimnasio arranca en gimnasio sin tener que elegirlo.
+  const tipo = sp.get("tipo") ?? (area === "gym" ? "gimnasio" : null); // cancha | gimnasio | ambos
   const add = sp.get("agregar");
   const tpl = GYM_TEMPLATES.find((t) => t.key === sp.get("plantilla"));
   const fieldFirst = add ? exercises.find((e) => e.id === add) : undefined;
@@ -70,7 +71,7 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
   };
   const gym = tipo === "gimnasio" || tipo === "ambos" || input.gym.length > 0;
   const parts = { field: tipo === "ambos" || (!gym && tipo !== "gimnasio") || input.items.length > 0, gym };
-  return { input, exercises, groups, players, parts, editing: false, copied: false, usage };
+  return { input, exercises, groups, players, parts, editing: false, copied: false, usage, area };
 }
 
 const s0Owner = (x: SessionInput) => (x as { ownerId?: string }).ownerId;
@@ -102,7 +103,7 @@ function RowButtons({ i, len, onMove, onRemove, name }: { i: number; len: number
 }
 
 export default function SessionEdit() {
-  const { input, exercises, groups, players, parts: initialParts, editing, copied, usage } = useLoaderData<typeof clientLoader>();
+  const { input, exercises, groups, players, parts: initialParts, editing, copied, usage, area } = useLoaderData<typeof clientLoader>();
   const { profile } = useAppData();
   const by = useOwnerName()(s0Owner(input));
   const navigate = useNavigate();
@@ -203,8 +204,9 @@ export default function SessionEdit() {
               Tomar asistencia
             </Link>
           )}
-          <button className="btn-ghost" onClick={copy} disabled={empty}>
-            Copiar para WhatsApp
+          <button className="btn-ghost whitespace-nowrap" onClick={copy} disabled={empty}>
+            <span className="sm:hidden">Copiar texto</span>
+            <span className="hidden sm:inline">Copiar para WhatsApp</span>
           </button>
           <button className="btn-accent" onClick={save} disabled={busy}>
             {busy ? "Guardando…" : "Guardar"}
@@ -238,7 +240,7 @@ export default function SessionEdit() {
 
           {activeTab === "field" ? (
             <>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="chip-row mt-3">
                 <button className="chip" aria-pressed={phase === ""} onClick={() => setPhase("")}>
                   Todos
                 </button>
@@ -276,7 +278,7 @@ export default function SessionEdit() {
             </>
           ) : (
             <>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="chip-row mt-3">
                 <button className="chip" aria-pressed={gcat === ""} onClick={() => setGcat("")}>
                   Todos
                 </button>
@@ -342,6 +344,8 @@ export default function SessionEdit() {
                 <input className="field" id="ses-goal" value={s.goal} onChange={(e) => set("goal", e.target.value)} placeholder="Pase y desmarque" />
               </label>
             </div>
+            {/* Elegir partes solo tiene sentido para quien hace cancha y gimnasio (o si la sesión ya trae las dos). */}
+            {(area === "both" || (parts.field && parts.gym)) && (
             <div>
               <span className="label">Incluye</span>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Partes del entrenamiento">
@@ -353,6 +357,7 @@ export default function SessionEdit() {
                 </button>
               </div>
             </div>
+            )}
             <div>
               <span className="label">Para quién</span>
               <AssignPicker groups={groups} players={players} groupIds={s.groupIds} playerIds={s.playerIds} onChange={(v) => setS((x) => ({ ...x, ...v }))} />

@@ -30,7 +30,8 @@ export default function GymDetail({ loaderData }: Route.ComponentProps) {
             <b className="font-display text-xl text-ink">
               {ex.sets} x {ex.reps}
             </b>{" "}
-            · pausa {ex.rest} s · {ex.load}
+            {ex.rest ? ` · pausa ${ex.rest} s` : ""}
+            {ex.load ? ` · ${ex.load}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -51,25 +52,29 @@ export default function GymDetail({ loaderData }: Route.ComponentProps) {
       <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,320px)_1fr]">
         <div className="card">
           <BodyMap counts={Object.fromEntries(ex.zones.map((z) => [z, 3]))} className="mx-auto block h-auto w-full max-w-xs" label={`Zonas que trabaja ${ex.title}`} />
-          <p className="mt-3 text-center text-sm text-soft">{ex.zones.map((z) => ZONES[z]).join(" · ")}</p>
+          <p className="mt-3 text-center text-sm text-soft">{ex.zones.length ? ex.zones.map((z) => ZONES[z]).join(" · ") : custom ? "Sin zonas marcadas: sumalas en Editar." : ""}</p>
         </div>
         <div className="flex flex-col gap-6">
+          {ex.steps.some(Boolean) && (
           <section>
             <h2 className="mb-2 text-xl font-bold">Cómo se hace</h2>
             <ol className="list-decimal space-y-1.5 pl-5">
-              {ex.steps.map((s, i) => (
+              {ex.steps.filter(Boolean).map((s, i) => (
                 <li key={i}>{s}</li>
               ))}
             </ol>
           </section>
+          )}
+          {ex.keys.some(Boolean) && (
           <section>
             <h2 className="mb-2 text-xl font-bold">Claves</h2>
             <ul className="list-disc space-y-1.5 pl-5">
-              {ex.keys.map((s, i) => (
+              {ex.keys.filter(Boolean).map((s, i) => (
                 <li key={i}>{s}</li>
               ))}
             </ul>
           </section>
+          )}
           {ex.use && (
             <p className="rounded-xl bg-pitch/10 p-4">
               <b>En la cancha:</b> {ex.use}
