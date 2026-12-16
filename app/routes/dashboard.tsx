@@ -3,6 +3,7 @@ import type { Route } from "./+types/dashboard";
 import { useAppData } from "./app-layout";
 import { Empty } from "~/components/bits";
 import { SessionRow } from "~/components/SessionRow";
+import { newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule";
 import { addDays, weekStart } from "~/lib/stats";
 import { getStore } from "~/lib/store";
 import { formatDate, todayLocal } from "~/lib/util";
@@ -22,12 +23,20 @@ export async function clientLoader() {
     .filter((s) => s.date && s.date < today && s.date >= from && (s.groupIds.length > 0 || s.playerIds.length > 0) && !logged.has(s.id))
     .sort((a, b) => b.date!.localeCompare(a.date!));
   const upcoming = sessions.filter((s) => s.date && s.date > today).sort((a, b) => a.date!.localeCompare(b.date!));
-  return { sessions, upcoming, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken], thisWeek: thisWeek.length, nextMatch, pending };
+  return { sessions, upcoming, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken], thisWeek: thisWeek.length, nextMatch, pending, todaySlots: slotsBetween(groups, sessions, today, today), toBuild: slotsBetween(groups, sessions, addDays(today, 1), addDays(today, 6)).filter((x) => !x.session), hasSchedule: groups.some((g) => g.schedule.length > 0) };
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { profile } = useAppData();
-  const { sessions, upcoming, groups, players, notices, todays, taken, thisWeek, nextMatch, pending } = loaderData;
+  const { sessions, upcoming, groups, players, notices, todays, taken, thisWeek, nextMatch, pending, todaySlots, toBuild, hasSchedule } = loaderData;
+  const covered = new Set(todaySlots.map((x) => x.session?.id).filter(Boolean));
+  const loose = todays.filter((s) => !covered.has(s.id));
+  const attendBtn = (s: (typeof todays)[number]) =>
+    (s.groupIds.length > 0 || s.playerIds.length > 0) && (
+      <Link to={`/app/sesiones/${s.id}/asistencia`} className={taken.includes(s.id) ? "btn-ghost" : "btn-primary"}>
+        {s.kind === "match" ? (taken.includes(s.id) ? "Revisar convocados" : "Cargar convocados") : taken.includes(s.id) ? "Revisar asistencia" : "Tomar asistencia"}
+      </Link>
+    );
   const first = profile.fullName.split(" ")[0];
   const out = players.filter((p) => p.status === "injured").length;
   const stats = [
@@ -62,22 +71,74 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         )}
       </section>
 
-      {todays.length > 0 && (
+      {(todaySlots.length > 0 || loose.length > 0) && (
         <section>
-          <h2 className="mb-3 text-2xl font-bold">Hoy</h2>
+          <h2 className="mb-3 text-2xl font-bold">Hoy te toca</h2>
           <ul className="grid gap-3 md:grid-cols-2">
-            {todays.map((s) => (
+            {todaySlots.map((x) => (
+              <li key={`${x.group.id}-${x.slot.time}`} className="flex flex-col gap-2">
+                <p className="flex items-center gap-2 text-sm font-semibold">
+                  <span className="size-2.5 rounded-full" style={{ background: x.group.color }} />
+                  {x.slot.time} · {x.group.name} · <span className="font-normal text-soft">{SLOT_KIND[x.slot.kind]}</span>
+                </p>
+                {x.session ? (
+                  <>
+                    <SessionRow s={x.session} groups={groups} players={players} />
+                    {attendBtn(x.session)}
+                  </>
+                ) : (
+                  <div className="flex flex-1 flex-col justify-between gap-3 rounded-2xl border-2 border-dashed border-sand p-4">
+                    <p className="text-soft">Todavía no armaste esta sesión.</p>
+                    <Link to={newSessionHref(x)} className="btn-accent">
+                      Armar la sesión de {x.group.name}
+                    </Link>
+                  </div>
+                )}
+              </li>
+            ))}
+            {loose.map((s) => (
               <li key={s.id} className="flex flex-col gap-2">
                 <SessionRow s={s} groups={groups} players={players} />
-                {(s.groupIds.length > 0 || s.playerIds.length > 0) && (
-                  <Link to={`/app/sesiones/${s.id}/asistencia`} className={taken.includes(s.id) ? "btn-ghost" : "btn-primary"}>
-                    {s.kind === "match" ? (taken.includes(s.id) ? "Revisar convocados" : "Cargar convocados") : taken.includes(s.id) ? "Revisar asistencia" : "Tomar asistencia"}
-                  </Link>
-                )}
+                {attendBtn(s)}
               </li>
             ))}
           </ul>
         </section>
+      )}
+
+      {toBuild.length > 0 && (
+        <section className="card">
+          <h2 className="text-xl font-bold">Por armar esta semana</h2>
+          <p className="mt-1 text-sm text-soft">Según los horarios de tus grupos.</p>
+          <ul className="mt-3 divide-y divide-sand">
+            {toBuild.slice(0, 6).map((x) => (
+              <li key={`${x.date}-${x.group.id}-${x.slot.time}`} className="flex items-center gap-3 py-2">
+                <span className="size-2.5 flex-none rounded-full" style={{ background: x.group.color }} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">
+                    {x.group.name} · {SLOT_KIND[x.slot.kind]}
+                  </p>
+                  <p className="text-sm text-soft">
+                    {formatDate(x.date)} · {x.slot.time}
+                  </p>
+                </div>
+                <Link to={newSessionHref(x)} className="btn-ghost min-h-10 flex-none px-4 text-sm">
+                  Armar
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!hasSchedule && groups.length > 0 && (
+        <Link to={`/app/grupos/${groups[0]!.id}`} className="card flex items-center gap-4 hover:ring-2 hover:ring-sand">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Cargá los horarios de tus grupos</span>
+            <span className="block text-sm text-soft">Así cada día te muestra qué sesión te toca armar y te la deja lista con el grupo y la fecha.</span>
+          </span>
+          <span aria-hidden="true">→</span>
+        </Link>
       )}
 
       {pending.length > 0 && (

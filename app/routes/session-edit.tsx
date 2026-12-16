@@ -54,7 +54,7 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
   const player = sp.get("jugador");
   const input: SessionInput = {
     title: tpl?.name ?? "",
-    category: "",
+    category: groups.find((g) => g.id === group)?.category ?? "",
     goal: "",
     date: /^\d{4}-\d{2}-\d{2}$/.test(sp.get("fecha") ?? "") ? sp.get("fecha") : todayLocal(),
     items: fieldFirst ? [{ uid: uid(), exerciseId: fieldFirst.id, minutes: fieldFirst.minutes }] : [],

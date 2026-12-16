@@ -4,6 +4,7 @@ import type { Route } from "./+types/sessions";
 import { Empty, PageHeader } from "~/components/bits";
 import { SessionRow } from "~/components/SessionRow";
 import { SessionBadges } from "~/components/GymBits";
+import { newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule";
 import { sessionHref, VENUES } from "~/lib/session-text";
 import { addDays, sessionMinutes, weekStart } from "~/lib/stats";
 import { getStore } from "~/lib/store";
@@ -25,12 +26,14 @@ const dayLabel = (iso: string) => {
 };
 
 /** Semana de lunes a domingo, con lo planificado cada día. */
-function WeekView({ list, groups }: { list: TrainingSession[]; groups: Group[] }) {
+function WeekView({ list, groups, all, showSlots }: { list: TrainingSession[]; groups: Group[]; all: TrainingSession[]; showSlots: Group[] | null }) {
   const today = todayLocal();
   const [start, setStart] = useState(weekStart(today));
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const gById = new Map(groups.map((g) => [g.id, g]));
   const undated = list.filter((s) => !s.date);
+  // Horarios fijos sin sesión armada (de hoy en adelante).
+  const slots = showSlots ? slotsBetween(showSlots, all, days[0]! < today ? today : days[0]!, days[6]!).filter((x) => !x.session) : [];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
@@ -62,6 +65,20 @@ function WeekView({ list, groups }: { list: TrainingSession[]; groups: Group[] }
                   +
                 </Link>
               </div>
+              {slots
+                .filter((x) => x.date === d)
+                .map((x) => (
+                  <Link
+                    key={`${x.group.id}-${x.slot.time}`}
+                    to={newSessionHref(x)}
+                    className="rounded-xl border-2 border-dashed border-sand p-2 text-sm text-soft hover:border-soft hover:text-ink"
+                  >
+                    <p className="font-semibold text-ink">
+                      {x.slot.time} · {x.group.name}
+                    </p>
+                    <p className="text-xs">{SLOT_KIND[x.slot.kind]} · por armar</p>
+                  </Link>
+                ))}
               {items.map((s) => (
                 <Link key={s.id} to={sessionHref(s)} className="rounded-xl bg-white p-2 text-sm shadow-sm hover:ring-2 hover:ring-sand">
                   <SessionBadges s={s} />
@@ -152,7 +169,7 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
         </div>
       )}
       {sessions.length > 0 && view === "week" ? (
-        <WeekView list={list} groups={groups} />
+        <WeekView list={list} groups={groups} all={sessions} showSlots={kind === "" ? groups.filter((g) => !group || g.id === group) : null} />
       ) : list.length ? (
         <ul className="grid gap-3 md:grid-cols-2">
           {ordered.map((s) => (

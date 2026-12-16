@@ -131,12 +131,20 @@ export interface TrainingSession {
   updatedAt: string;
 }
 
+/** Un horario fijo de un grupo. day: 1 = lunes … 7 = domingo. */
+export interface ScheduleSlot {
+  day: number;
+  time: string;
+  kind: "field" | "gym" | "both";
+}
+
 export interface Group {
   id: string;
   ownerId: string;
   name: string;
   category: string;
   color: string;
+  schedule: ScheduleSlot[];
   createdAt: string;
   updatedAt: string;
 }

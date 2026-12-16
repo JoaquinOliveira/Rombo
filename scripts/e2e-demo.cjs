@@ -205,6 +205,17 @@ const ok = (cond, msg) => {
   const tt = (await demo()).tests || [];
   ok(tt.length === 1 && tt[0].value === 38.5 && tt[0].test === "cmj", "guarda el resultado del test");
 
+  // Horarios: el inicio avisa qué sesión toca armar.
+  await p.goto(`${U}/app/grupos/${gid}`);
+  const dow = ((new Date().getDay() + 6) % 7) + 1;
+  await p.selectOption("#slot-day", String(dow));
+  await p.fill("#slot-time", "23:30");
+  await p.click("button:text-is('Agregar')");
+  await p.waitForSelector("text=23:30");
+  await p.goto(U + "/app");
+  ok(await seen("text=Hoy te toca"), "el inicio muestra lo que toca hoy");
+  ok(await seen("text=23:30 · Sub-12 A"), "con el horario y el grupo");
+
   // Legales.
   for (const path of ["/terminos", "/privacidad"]) {
     await p.goto(U + path);
