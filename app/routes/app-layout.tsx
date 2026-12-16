@@ -41,9 +41,9 @@ const NAV: { to: string; label: string; end: boolean; icon: string; also?: strin
   { to: "/app/mas", label: "Más", end: false, icon: "M3.5 12a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0zM10.5 12a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0zM17.5 12a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0z", also: ["/app/perfil", "/app/avisos", "/app/estadisticas", "/app/tests"] },
 ];
 
-function Icon({ d }: { d: string }) {
+function Icon({ d, small }: { d: string; small?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={small ? "size-5" : "size-6"} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
       <path d={d} />
     </svg>
   );
@@ -126,43 +126,98 @@ function ScopeToggle({ club, me }: { club: string; me: string }) {
  * pantalla (adelante, atrás o cambio de pestaña) y deslizar desde el borde
  * izquierdo para volver, que en la app instalada en iPhone no viene solo.
  */
-function useAppGestures() {
+/**
+ * Gestos de app: deslizar a los costados cambia de sección (o de mes en el
+ * calendario, o de pestaña de abajo) y desde el borde izquierdo vuelve atrás.
+ */
+function useAppGestures(tabs: string[]) {
   const navigate = useNavigate();
+  const tabsKey = tabs.join("|");
   useEffect(() => {
     const root = document.documentElement;
+    const tabList = tabsKey.split("|");
     const click = (e: MouseEvent) => {
       const a = (e.target as Element).closest?.("a,button");
       root.dataset.nav = a?.getAttribute("data-nav") ?? "forward";
     };
     const pop = () => (root.dataset.nav = "back");
-    let start: { x: number; y: number } | null = null;
+    // Si el dedo arranca sobre algo que ya se mueve de costado, el gesto es de eso.
+    const ownsSwipe = (el: Element | null) => {
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        if (n.matches("input,textarea,select,[contenteditable],.sheet,[data-no-swipe]")) return true;
+        if (n.scrollWidth > n.clientWidth + 2) {
+          const ox = getComputedStyle(n).overflowX;
+          if (ox === "auto" || ox === "scroll") return true;
+        }
+      }
+      return false;
+    };
+    let start: { x: number; y: number; t: number } | null = null;
     const down = (e: TouchEvent) => {
       const t = e.touches[0]!;
-      start = t.clientX < 24 ? { x: t.clientX, y: t.clientY } : null;
+      start = e.touches.length === 1 && !ownsSwipe(e.target as Element) ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
     };
     const up = (e: TouchEvent) => {
       if (!start) return;
       const t = e.changedTouches[0]!;
       const dx = t.clientX - start.x;
       const dy = Math.abs(t.clientY - start.y);
+      const edge = start.x < 24;
+      const fast = Date.now() - start.t < 600;
       start = null;
-      if (dx < 70 || dy > 60) return;
+      // Bien horizontal: más del doble de lo que bajó, y un trecho razonable.
+      if (Math.abs(dx) < (fast ? 60 : 90) || dy * 2 > Math.abs(dx)) return;
+      const dir = dx < 0 ? "next" : "prev";
       const back = document.querySelector<HTMLAnchorElement>("#mobile-back a");
-      root.dataset.nav = "back";
-      if (back) back.click();
-      else if (window.history.state?.idx > 0) navigate(-1);
+      if (edge && dir === "prev" && back) {
+        root.dataset.nav = "back";
+        back.click();
+        return;
+      }
+      // 1) Lo que la pantalla diga (el calendario pasa de mes).
+      const own = document.querySelector<HTMLElement>(`main [data-swipe="${dir}"]`);
+      if (own) return own.click();
+      // 2) Las secciones de arriba de la página.
+      const sec = document.querySelector('main nav[aria-label^="Secciones"]');
+      if (sec) {
+        const links = [...sec.querySelectorAll<HTMLAnchorElement>("a")];
+        const i = links.findIndex((l) => l.getAttribute("aria-current") === "page");
+        const to = links[i + (dir === "next" ? 1 : -1)];
+        if (to) {
+          root.dataset.nav = dir === "next" ? "forward" : "back";
+          to.dataset.nav = root.dataset.nav;
+          to.click();
+          to.dataset.nav = "tab";
+        }
+        return;
+      }
+      // 3) En una pantalla de adentro, deslizar a la derecha es volver.
+      const i = tabList.indexOf(window.location.pathname.replace(/\/$/, ""));
+      if (i < 0) {
+        if (dir === "prev" && back) {
+          root.dataset.nav = "back";
+          back.click();
+        }
+        return;
+      }
+      // 4) En las pantallas principales, pasa a la pestaña de al lado.
+      const to = tabList[i + (dir === "next" ? 1 : -1)];
+      if (!to) return;
+      root.dataset.nav = dir === "next" ? "forward" : "back";
+      navigate(to, { viewTransition: true });
     };
     document.addEventListener("click", click, true);
     window.addEventListener("popstate", pop);
     document.addEventListener("touchstart", down, { passive: true });
     document.addEventListener("touchend", up, { passive: true });
+    document.addEventListener("touchcancel", () => (start = null), { passive: true });
     return () => {
       document.removeEventListener("click", click, true);
       window.removeEventListener("popstate", pop);
       document.removeEventListener("touchstart", down);
       document.removeEventListener("touchend", up);
     };
-  }, [navigate]);
+  }, [navigate, tabsKey]);
 }
 
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
@@ -172,14 +227,14 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const branded = !!club && (!!club.logo || !!club.color);
   const { pathname } = useLocation();
   const active = (n: (typeof NAV)[number], isActive: boolean) => isActive || !!n.also?.some((a) => pathname.startsWith(a));
-  useAppGestures();
+  useAppGestures(nav.map((n) => n.to));
   const navigate = useNavigate();
   const exitDemo = async () => {
     await getStore().signOut();
     navigate("/entrar");
   };
   return (
-    <div className="min-h-dvh pb-36 md:pb-0 print:pb-0">
+    <div className="min-h-dvh pb-28 md:pb-0 print:pb-0">
       {mode === "demo" && (
         <div className="flex items-center justify-center gap-3 bg-gold px-4 py-1.5 text-sm font-medium text-ink print:hidden">
           <span>Modo demo: se guarda solo en este navegador.</span>
@@ -220,13 +275,13 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
           Privacidad
         </Link>
       </footer>
-      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden" aria-label="Principal">
+      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 pb-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.75rem))] backdrop-blur md:hidden print:hidden" aria-label="Principal">
         {nav.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("tap group flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", active(n, isActive) ? "text-ink" : "text-mute")}>
+          <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("tap group flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 pt-1 text-[10px] font-semibold leading-none", active(n, isActive) ? "text-ink" : "text-mute")}>
             {({ isActive }) => (
               <>
-                <span className={cx("grid h-8 w-14 place-items-center rounded-full transition-colors", active(n, isActive) && "bg-orange/20")}>
-                  <Icon d={n.icon} />
+                <span className={cx("grid h-7 w-11 place-items-center rounded-full transition-colors", active(n, isActive) && "bg-orange/20")}>
+                  <Icon d={n.icon} small />
                 </span>
                 {n.label}
               </>

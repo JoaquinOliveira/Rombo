@@ -100,10 +100,10 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
             Hoy
           </button>
         )}
-        <button type="button" className="btn-icon tap" aria-label={view === "month" ? "Mes anterior" : "Semana anterior"} onClick={() => shift(-1)}>
+        <button type="button" className="btn-icon tap" aria-label={view === "month" ? "Mes anterior" : "Semana anterior"} onClick={() => shift(-1)} data-swipe="prev" data-nav="back">
           ‹
         </button>
-        <button type="button" className="btn-icon tap" aria-label={view === "month" ? "Mes siguiente" : "Semana siguiente"} onClick={() => shift(1)}>
+        <button type="button" className="btn-icon tap" aria-label={view === "month" ? "Mes siguiente" : "Semana siguiente"} onClick={() => shift(1)} data-swipe="next" data-nav="forward">
           ›
         </button>
       </div>

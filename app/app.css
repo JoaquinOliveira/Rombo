@@ -193,6 +193,8 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Sin espera del doble toque: el toque responde al instante. */
+    touch-action: manipulation;
   }
   @media (max-width: 767px) {
     html,
@@ -207,6 +209,11 @@
     button:active,
     a.card:active {
       transform: scale(0.98);
+    }
+    /* Que mantener apretado no abra el menú de copiar o la vista previa del link. */
+    a,
+    button {
+      -webkit-touch-callout: none;
     }
   }
 }
@@ -277,6 +284,10 @@ header.sticky {
     transform: translateX(28%);
     opacity: 0;
   }
+}
+html[data-nav="tab"]::view-transition-old(root),
+html[data-nav="tab"]::view-transition-new(root) {
+  animation-duration: 0.14s;
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root),
