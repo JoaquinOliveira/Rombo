@@ -2,20 +2,20 @@ import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
 import { CycleChip } from "~/components/ScheduleBits";
 import { useAppData } from "./app-layout";
-import { Fab } from "~/components/Fab";
+import { Fab, newActions } from "~/components/Fab";
 import { PENDING_CLUB } from "~/components/ClubCard";
 import { getScope } from "~/lib/scope";
 import { SessionRow } from "~/components/SessionRow";
 import { cycleOf, newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule";
 import { addDays, weekStart } from "~/lib/stats";
-import { scoped } from "~/lib/scope";
+import { inArea, scoped } from "~/lib/scope";
 import { getStore } from "~/lib/store";
 import { formatDate, todayLocal } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
   const [all, logs, notices] = await Promise.all([Promise.all([store.listSessions(), store.listGroups(), store.listPlayers()]), store.listLogs(), store.listNotices()]);
-  const { sessions, groups, players } = await scoped({ sessions: all[0], groups: all[1], players: all[2] });
+  const { sessions, groups, players, area } = await inArea(await scoped({ sessions: all[0], groups: all[1], players: all[2] }));
   const today = todayLocal();
   const taken = new Set(logs.filter((l) => l.date === today || l.source === "coach").map((l) => l.sessionId));
   const monday = weekStart(today);
@@ -28,13 +28,13 @@ export async function clientLoader() {
     .filter((s) => s.date && s.date < today && s.date >= from && (s.groupIds.length > 0 || s.playerIds.length > 0) && !logged.has(s.id))
     .sort((a, b) => b.date!.localeCompare(a.date!));
   const upcoming = sessions.filter((s) => s.date && s.date > today).sort((a, b) => a.date!.localeCompare(b.date!));
-  return { sessions, upcoming, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken], thisWeek: thisWeek.length, nextMatch, pending, todaySlots: slotsBetween(groups, sessions, today, today), toBuild: slotsBetween(groups, sessions, addDays(today, 1), addDays(today, 6)).filter((x) => !x.session), hasSchedule: groups.some((g) => g.schedule.length > 0) };
+  return { area, sessions, upcoming, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken], thisWeek: thisWeek.length, nextMatch, pending, todaySlots: slotsBetween(groups, sessions, today, today), toBuild: slotsBetween(groups, sessions, addDays(today, 1), addDays(today, 6)).filter((x) => !x.session), hasSchedule: groups.some((g) => g.schedule.length > 0) };
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { profile, club, mode } = useAppData();
   const invited = mode === "supabase" && !club && typeof localStorage !== "undefined" && !!localStorage.getItem(PENDING_CLUB);
-  const { sessions, upcoming, groups, players, notices, todays, taken, thisWeek, nextMatch, pending, todaySlots, toBuild, hasSchedule } = loaderData;
+  const { area, sessions, upcoming, groups, players, notices, todays, taken, thisWeek, nextMatch, pending, todaySlots, toBuild, hasSchedule } = loaderData;
   const weekCycles = groups.flatMap((g) => {
     const c = cycleOf(g, weekStart(todayLocal()));
     return c ? [{ g, c }] : [];
@@ -55,14 +55,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const nothingToday = todaySlots.length === 0 && loose.length === 0;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <Fab
-        label="Nuevo para hoy"
-        actions={[
-          { to: `/app/sesiones/nueva?fecha=${today}`, label: "Sesión de cancha", hint: "Ejercicios, minutos y objetivo" },
-          { to: `/app/sesiones/nueva?tipo=gimnasio&fecha=${today}`, label: "Rutina de gimnasio", hint: "Series, repeticiones y carga" },
-          { to: `/app/partidos/nuevo?fecha=${today}`, label: "Partido", hint: "Rival, convocados y resultado" },
-        ]}
-      />
+      <Fab label="Nuevo para hoy" actions={newActions(area, { fecha: today })} />
       <header>
         <p className="eyebrow first-letter:uppercase">{dateLabel}</p>
         <h1 className="mt-1 text-4xl font-bold md:text-5xl">Hola, {first}.</h1>

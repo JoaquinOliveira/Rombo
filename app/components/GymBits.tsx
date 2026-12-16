@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useRouteLoaderData } from "react-router";
 import { GYM_CATEGORIES } from "~/lib/gym";
 import type { GymCategory, TrainingSession } from "~/lib/types";
 
@@ -31,6 +31,9 @@ export function KindBadges({ field, gym }: { field: boolean; gym: boolean }) {
 
 /** Pestañas para pasar de la biblioteca de cancha a la de gimnasio. */
 export function LibraryTabs({ active }: { active: "field" | "gym" }) {
+  // Quien trabaja solo cancha o solo gimnasio ve únicamente su biblioteca.
+  const area = (useRouteLoaderData("routes/app-layout") as { club?: { area?: string } | null } | undefined)?.club?.area;
+  if (area === "gym" || area === "field") return null;
   const cls = (on: boolean) => `tap rounded-lg px-4 py-2 text-center font-semibold ${on ? "seg-on shadow-sm" : "text-soft hover:text-ink"}`;
   return (
     <nav className="mb-6 grid grid-cols-2 rounded-xl bg-paper-2 p-1 sm:inline-grid sm:min-w-72" aria-label="Bibliotecas">

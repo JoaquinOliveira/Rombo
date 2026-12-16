@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Fab } from "~/components/Fab";
+import { Fab, newActions } from "~/components/Fab";
 import type { Route } from "./+types/sessions";
 import { Empty, PageHeader } from "~/components/bits";
 import { SessionRow } from "~/components/SessionRow";
@@ -9,7 +9,7 @@ import { cycleOf, newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule
 import { CycleChip } from "~/components/ScheduleBits";
 import { sessionHref, VENUES } from "~/lib/session-text";
 import { addDays, sessionMinutes, weekStart } from "~/lib/stats";
-import { scoped } from "~/lib/scope";
+import { inArea, scoped } from "~/lib/scope";
 import { getStore } from "~/lib/store";
 import type { Group, TrainingSession } from "~/lib/types";
 import { cx, todayLocal } from "~/lib/util";
@@ -17,8 +17,8 @@ import { cx, todayLocal } from "~/lib/util";
 export async function clientLoader() {
   const store = getStore();
   const [s0, g0, p0] = await Promise.all([store.listSessions(), store.listGroups(), store.listPlayers()]);
-  const { sessions, groups, players } = await scoped({ sessions: s0, groups: g0, players: p0 });
-  return { sessions, groups, players };
+  const { sessions, groups, players, area } = await inArea(await scoped({ sessions: s0, groups: g0, players: p0 }));
+  return { sessions, groups, players, area };
 }
 
 type Kind = "" | "field" | "gym" | "match";
@@ -120,7 +120,7 @@ function WeekView({ list, groups, all, showSlots }: { list: TrainingSession[]; g
 }
 
 export default function Sessions({ loaderData }: Route.ComponentProps) {
-  const { sessions, groups, players } = loaderData;
+  const { sessions, groups, players, area } = loaderData;
   const [kind, setKind] = useState<Kind>("");
   const [group, setGroup] = useState("");
   const [view, setView] = useState<"week" | "list">("list");
@@ -138,17 +138,23 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
   const ordered = [...list].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? a.date!.localeCompare(b.date!) : (b.date ?? "").localeCompare(a.date ?? "")));
   return (
     <div>
-      <Fab label="Nueva" actions={[{ to: "/app/sesiones/nueva", label: "Sesión de cancha", hint: "Ejercicios, minutos y objetivo" }, { to: "/app/sesiones/nueva?tipo=gimnasio", label: "Rutina de gimnasio", hint: "Series, repeticiones y carga" }, { to: "/app/partidos/nuevo", label: "Partido", hint: "Rival, convocados y resultado" }]} />
+      <Fab label="Nueva" actions={newActions(area)} />
       <PageHeader eyebrow="Planificación" title="Sesiones" fab>
-        <Link viewTransition to="/app/partidos/nuevo" className="btn-ghost">
-          + Partido
-        </Link>
-        <Link viewTransition to="/app/sesiones/nueva?tipo=gimnasio" className="btn-ghost">
-          + Gimnasio
-        </Link>
-        <Link viewTransition to="/app/sesiones/nueva" className="btn-accent">
-          + Sesión de cancha
-        </Link>
+        {area !== "gym" && (
+          <Link viewTransition to="/app/partidos/nuevo" className="btn-ghost">
+            + Partido
+          </Link>
+        )}
+        {area !== "field" && (
+          <Link viewTransition to="/app/sesiones/nueva?tipo=gimnasio" className={area === "gym" ? "btn-accent" : "btn-ghost"}>
+            + Gimnasio
+          </Link>
+        )}
+        {area !== "gym" && (
+          <Link viewTransition to="/app/sesiones/nueva" className="btn-accent">
+            + Sesión de cancha
+          </Link>
+        )}
       </PageHeader>
       {sessions.length > 0 && (
         <div className="mb-6 flex flex-wrap items-center gap-2">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, redirect } from "react-router";
 import { Fab } from "~/components/Fab";
 import type { Route } from "./+types/exercises";
 import { Empty, PageHeader } from "~/components/bits";
@@ -7,11 +7,12 @@ import { LibraryTabs } from "~/components/GymBits";
 import { ExerciseCard } from "~/components/ExerciseCard";
 import { BASE_EXERCISES } from "~/lib/base-exercises";
 import { AGE_KEYS, AGES, PHASE_KEYS, PHASES } from "~/lib/catalog";
-import { getStore } from "~/lib/store";
+import { getStore, myArea } from "~/lib/store";
 import type { Age, Phase } from "~/lib/types";
 import { norm } from "~/lib/util";
 
 export async function clientLoader() {
+  if ((await myArea()) === "gym") throw redirect("/app/gimnasio");
   return { mine: await getStore().listMyExercises() };
 }
 

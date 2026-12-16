@@ -1,7 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
+import type { Area } from "~/lib/store";
+
 export type FabAction = { to: string; label: string; hint?: string };
+
+/** Lo que se puede crear para un día, según el área del entrenador (cancha, gimnasio o ambos). */
+export function newActions(area: Area, opts: { fecha?: string; grupo?: string } = {}): FabAction[] {
+  const q = (base: string) => {
+    const p = new URLSearchParams(base);
+    if (opts.fecha) p.set("fecha", opts.fecha);
+    if (opts.grupo) p.set("grupo", opts.grupo);
+    const s = p.toString();
+    return s ? `?${s}` : "";
+  };
+  return [
+    ...(area !== "gym" ? [{ to: `/app/sesiones/nueva${q("")}`, label: "Sesión de cancha", hint: "Ejercicios, minutos y objetivo" }] : []),
+    ...(area !== "field" ? [{ to: `/app/sesiones/nueva${q("tipo=gimnasio")}`, label: "Rutina de gimnasio", hint: "Series, repeticiones y carga" }] : []),
+    ...(area !== "gym" ? [{ to: `/app/partidos/nuevo${opts.fecha ? `?fecha=${opts.fecha}` : ""}`, label: "Partido", hint: "Rival, convocados y resultado" }] : []),
+  ];
+}
 
 /**
  * El "+" flotante del celular: abre una hoja desde abajo con lo que se puede

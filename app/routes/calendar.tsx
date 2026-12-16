@@ -1,9 +1,9 @@
 import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/calendar";
-import { Fab } from "~/components/Fab";
+import { Fab, newActions } from "~/components/Fab";
 import { CycleChip } from "~/components/ScheduleBits";
 import { CYCLES, cycleOf, newSessionHref, SLOT_KIND, slotsBetween, type SlotOnDay } from "~/lib/schedule";
-import { scoped } from "~/lib/scope";
+import { inArea, scoped } from "~/lib/scope";
 import { matchLine, sessionHref } from "~/lib/session-text";
 import { addDays, sessionMinutes, weekStart } from "~/lib/stats";
 import { getStore } from "~/lib/store";
@@ -13,7 +13,7 @@ import { cx, todayLocal } from "~/lib/util";
 export async function clientLoader() {
   const store = getStore();
   const [s0, g0, p0] = await Promise.all([store.listSessions(), store.listGroups(), store.listPlayers()]);
-  return scoped({ sessions: s0, groups: g0, players: p0 });
+  return inArea(await scoped({ sessions: s0, groups: g0, players: p0 }));
 }
 
 export function meta() {
@@ -47,7 +47,7 @@ function entriesFor(date: string, sessions: TrainingSession[], slots: SlotOnDay[
 }
 
 export default function Calendar({ loaderData }: Route.ComponentProps) {
-  const { sessions: all, groups, players } = loaderData;
+  const { sessions: all, groups, players, area } = loaderData;
   const today = todayLocal();
   const [sp, setSp] = useSearchParams();
   const selected = /^\d{4}-\d{2}-\d{2}$/.test(sp.get("dia") ?? "") ? sp.get("dia")! : today;
@@ -91,14 +91,7 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <Fab
-        label={`Nuevo · ${longDay(selected)}`}
-        actions={[
-          { to: `/app/sesiones/nueva?fecha=${selected}${group ? `&grupo=${group.id}` : ""}`, label: "Sesión de cancha", hint: "Ejercicios, minutos y objetivo" },
-          { to: `/app/sesiones/nueva?tipo=gimnasio&fecha=${selected}${group ? `&grupo=${group.id}` : ""}`, label: "Rutina de gimnasio", hint: "Series, repeticiones y carga" },
-          { to: `/app/partidos/nuevo?fecha=${selected}`, label: "Partido", hint: "Rival, convocados y resultado" },
-        ]}
-      />
+      <Fab label={`Nuevo · ${longDay(selected)}`} actions={newActions(area, { fecha: selected, grupo: group?.id })} />
 
       <div className="flex items-center gap-2">
         <h1 className="min-w-0 flex-1 truncate font-display text-[1.75rem] font-bold leading-none md:text-4xl">{view === "month" ? monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1) : `Semana del ${dayNum(weekFrom)}`}</h1>

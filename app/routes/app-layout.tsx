@@ -167,6 +167,8 @@ function useAppGestures() {
 
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { profile, mode, club } = loaderData;
+  // El de gimnasio entra directo a su biblioteca.
+  const nav = NAV.map((n) => (n.to === "/app/ejercicios" && club?.area === "gym" ? { ...n, to: "/app/gimnasio", also: ["/app/ejercicios"] } : n));
   const branded = !!club && (!!club.logo || !!club.color);
   const { pathname } = useLocation();
   const active = (n: (typeof NAV)[number], isActive: boolean) => isActive || !!n.also?.some((a) => pathname.startsWith(a));
@@ -194,7 +196,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
             {branded ? <ClubMark name={club!.name} logo={club!.logo} /> : <Wordmark />}
           </NavLink>
           <nav className="ml-4 hidden gap-1 md:flex" aria-label="Principal">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("rounded-lg px-3 py-2 font-medium", active(n, isActive) ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
                 {n.label}
               </NavLink>
@@ -219,7 +221,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
         </Link>
       </footer>
       <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden" aria-label="Principal">
-        {NAV.map((n) => (
+        {nav.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("tap group flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", active(n, isActive) ? "text-ink" : "text-mute")}>
             {({ isActive }) => (
               <>

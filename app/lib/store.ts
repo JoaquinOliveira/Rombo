@@ -52,11 +52,15 @@ const fillSession = (s: TrainingSession): TrainingSession => ({
 });
 
 /** Todo lo que la app necesita guardar o leer. Hay dos versiones: Supabase (real) y demo (en el navegador). */
+/** Qué trabaja un entrenador en el club: cancha, gimnasio o las dos cosas. */
+export type Area = "both" | "field" | "gym";
+export const AREAS: Record<Area, string> = { both: "Cancha y gimnasio", field: "Cancha", gym: "Gimnasio" };
 export interface ClubMember {
   userId: string;
   fullName: string;
   avatarUrl: string | null;
   role: "admin" | "coach";
+  area: Area;
   joinedAt: string;
 }
 export interface Club {
@@ -66,6 +70,10 @@ export interface Club {
   color: string;
   logo: string;
   role: "admin" | "coach";
+  /** Mi área en el club. */
+  area: Area;
+  /** La base ya guarda áreas (si no, no se ofrece elegirlas). */
+  areasReady: boolean;
   members: ClubMember[];
 }
 
@@ -120,6 +128,7 @@ export interface Store {
   joinClub(code: string): Promise<void>;
   leaveClub(): Promise<void>;
   removeClubMember(userId: string): Promise<void>;
+  setMemberArea(userId: string, area: Area): Promise<void>;
   renewClubCode(): Promise<void>;
   updateClub(c: { name: string; color: string; logo: string }): Promise<void>;
 }
@@ -182,6 +191,9 @@ const demoStore: Store = {
   },
   async leaveClub() {},
   async removeClubMember() {
+    throw new Error(NO_CLUB);
+  },
+  async setMemberArea() {
     throw new Error(NO_CLUB);
   },
   async renewClubCode() {
@@ -611,6 +623,32 @@ async function requireUserId() {
 let team: { uid: string; ids: string[]; at: number } | null = null;
 function clubChanged() {
   team = null;
+  area = null;
+}
+
+const toArea = (a: unknown): Area => (a === "field" || a === "gym" ? a : "both");
+const AREA_KEY = "rombo.area";
+let area: { value: Area; at: number } | null = null;
+function rememberArea(a: unknown) {
+  area = { value: toArea(a), at: Date.now() };
+  try {
+    localStorage.setItem(AREA_KEY, area.value);
+  } catch {}
+}
+/** Mi área en el club (cancha, gimnasio o ambos). Fuera de un club, ambos. */
+export async function myArea(): Promise<Area> {
+  if (getStore().mode !== "supabase") return "both";
+  if (area && Date.now() - area.at < 60_000) return area.value;
+  try {
+    await getStore().getClub();
+    return area?.value ?? "both";
+  } catch {
+    try {
+      return toArea(localStorage.getItem(AREA_KEY));
+    } catch {
+      return "both";
+    }
+  }
 }
 async function teamIds(uid: string) {
   if (team && team.uid === uid && Date.now() - team.at < 60_000) return team.ids;
@@ -701,6 +739,7 @@ const supabaseStore: Store = {
   },
   async getClub() {
     const r = check(await getSupabase().rpc("club_overview")) as Row | null;
+    rememberArea(r?.area);
     if (!r) return null;
     return {
       id: r.id,
@@ -709,7 +748,9 @@ const supabaseStore: Store = {
       color: r.color ?? "",
       logo: r.logo ?? "",
       role: r.role,
-      members: (r.members ?? []).map((m: Row) => ({ userId: m.user_id, fullName: m.full_name || "Entrenador", avatarUrl: m.avatar_url ?? null, role: m.role, joinedAt: m.joined_at })),
+      area: toArea(r.area),
+      areasReady: r.area != null,
+      members: (r.members ?? []).map((m: Row) => ({ userId: m.user_id, fullName: m.full_name || "Entrenador", avatarUrl: m.avatar_url ?? null, role: m.role, area: toArea(m.area), joinedAt: m.joined_at })),
     };
   },
   async createClub(name) {
@@ -726,6 +767,10 @@ const supabaseStore: Store = {
   },
   async removeClubMember(userId) {
     check(await getSupabase().rpc("remove_club_member", { p_user: userId }));
+    clubChanged();
+  },
+  async setMemberArea(userId, area) {
+    check(await getSupabase().rpc("set_member_area", { p_user: userId, p_area: area }));
     clubChanged();
   },
   async renewClubCode() {

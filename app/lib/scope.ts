@@ -1,5 +1,5 @@
-import { getStore, inClub } from "./store";
-import type { Group, Player, TrainingSession } from "./types";
+import { getStore, inClub, myArea, type Area } from "./store";
+import type { Group, Player, ScheduleSlot, TrainingSession } from "./types";
 
 // Qué ve el entrenador cuando está en un club: lo suyo (por defecto) o todo el club.
 const KEY = "rombo.scope";
@@ -33,4 +33,25 @@ export async function scoped<T extends { sessions?: TrainingSession[]; groups?: 
   if (getScope() === "club" || !(await inClub())) return data;
   const me = (await getStore().getUser())?.id;
   return me ? onlyMine(data, me) : data;
+}
+
+/** ¿Esta sesión le toca a un entrenador de esta área? Los partidos son de cancha; una sesión vacía, de todos. */
+export function sessionInArea(s: TrainingSession, area: Area) {
+  if (area === "both") return true;
+  if (s.kind === "match") return area === "field";
+  if (!s.items.length && !s.gym.length) return true;
+  return area === "gym" ? s.gym.length > 0 : s.items.length > 0;
+}
+export const slotInArea = (kind: ScheduleSlot["kind"], area: Area) => area === "both" || kind === "both" || kind === area;
+
+/** Deja solo lo del área del entrenador (cancha, gimnasio o ambos): sesiones y horarios. */
+export async function inArea<T extends { sessions?: TrainingSession[]; groups?: Group[] }>(data: T): Promise<T & { area: Area }> {
+  const area = await myArea();
+  if (area === "both") return { ...data, area };
+  return {
+    ...data,
+    area,
+    ...(data.sessions && { sessions: data.sessions.filter((s) => sessionInArea(s, area)) }),
+    ...(data.groups && { groups: data.groups.map((g) => ({ ...g, schedule: g.schedule.filter((x) => slotInArea(x.kind, area)) })) }),
+  };
 }

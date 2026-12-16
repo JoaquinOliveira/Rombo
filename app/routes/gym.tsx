@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, redirect } from "react-router";
+import { myArea } from "~/lib/store";
 import { Fab } from "~/components/Fab";
 import { BodyMap } from "~/components/BodyMap";
 import { Empty, PageHeader } from "~/components/bits";
@@ -7,6 +8,11 @@ import { GymTag, LibraryTabs } from "~/components/GymBits";
 import { allGymExercises, GYM_CATEGORIES, GYM_CATEGORY_KEYS, GYM_TEMPLATES, isCustomGym, ZONES } from "~/lib/gym";
 import type { GymCategory } from "~/lib/types";
 import { norm } from "~/lib/util";
+
+export async function clientLoader() {
+  if ((await myArea()) === "field") throw redirect("/app/ejercicios");
+  return null;
+}
 
 export default function Gym() {
   const [cat, setCat] = useState<GymCategory | "">("");

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useRevalidator } from "react-router";
 import { Avatar } from "./bits";
 import { shrinkLogo } from "~/lib/brand";
-import { getStore, type Club } from "~/lib/store";
+import { AREAS, getStore, type Area, type Club } from "~/lib/store";
 
 export const PENDING_CLUB = "rombo.club.invite";
 
@@ -127,6 +127,7 @@ export function ClubCard({ club, me, mode, suggested }: { club: Club | null; me:
 
       <div>
         <p className="label">Entrenadores ({club.members.length})</p>
+        {admin && club.areasReady && <p className="mb-2 text-sm text-soft">Elegí qué trabaja cada uno: el de gimnasio ve solo lo de gimnasio, el de cancha solo lo de cancha, y el mixto ve todo.</p>}
         <ul className="divide-y divide-sand rounded-xl bg-paper">
           {club.members.map((m) => (
             <li key={m.userId} className="flex items-center gap-3 p-2.5">
@@ -136,8 +137,26 @@ export function ClubCard({ club, me, mode, suggested }: { club: Club | null; me:
                   {m.fullName}
                   {m.userId === me ? " (vos)" : ""}
                 </span>
-                <span className="block text-xs text-soft">{m.role === "admin" ? "Administra" : "Entrenador"}</span>
+                <span className="block text-xs text-soft">
+                  {m.role === "admin" ? "Administra" : "Entrenador"}
+                  {!admin && club.areasReady && ` · ${AREAS[m.area]}`}
+                </span>
               </span>
+              {admin && club.areasReady && (
+                <select
+                  className="field min-h-9 w-auto flex-none py-1 pr-8 text-sm"
+                  aria-label={`Área de ${m.fullName}`}
+                  value={m.area}
+                  disabled={busy}
+                  onChange={(e) => run(() => getStore().setMemberArea(m.userId, e.target.value as Area), `${m.fullName}: ${AREAS[e.target.value as Area].toLowerCase()}.`)}
+                >
+                  {(Object.keys(AREAS) as Area[]).map((a) => (
+                    <option key={a} value={a}>
+                      {AREAS[a]}
+                    </option>
+                  ))}
+                </select>
+              )}
               {admin && m.userId !== me && (
                 <button
                   className="text-sm font-semibold text-rival"

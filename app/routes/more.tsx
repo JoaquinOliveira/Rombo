@@ -90,7 +90,7 @@ export default function More() {
         >
           Cerrar sesión
         </button>
-        <p className="flex gap-4 text-xs text-mute">
+        <p className="flex gap-4 text-xs text-mute md:hidden">
           <Link viewTransition to="/terminos">Términos</Link>
           <Link viewTransition to="/privacidad">Privacidad</Link>
         </p>
