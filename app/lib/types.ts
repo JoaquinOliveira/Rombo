@@ -138,6 +138,9 @@ export interface ScheduleSlot {
   kind: "field" | "gym" | "both";
 }
 
+/** Tipo de semana de entrenamiento (microciclo). */
+export type Microcycle = "adaptacion" | "ajuste" | "choque" | "descarga" | "competencia";
+
 export interface Group {
   id: string;
   ownerId: string;
@@ -145,6 +148,8 @@ export interface Group {
   category: string;
   color: string;
   schedule: ScheduleSlot[];
+  /** Tipo de cada semana, por el lunes: { "2026-12-14": "choque" }. */
+  cycle: Partial<Record<string, Microcycle>>;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,4 +1,4 @@
-import type { Group, ScheduleSlot, TrainingSession } from "./types";
+import type { Microcycle, Group, ScheduleSlot, TrainingSession } from "./types";
 import { addDays } from "./stats";
 
 export const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] as const;
@@ -51,4 +51,20 @@ function matchesKind(s: TrainingSession, kind: ScheduleSlot["kind"]) {
 /** Link para armar la sesión de ese horario, con grupo, fecha y tipo ya puestos. */
 export function newSessionHref(x: { date: string; slot: ScheduleSlot; group: Group }) {
   return `/app/sesiones/nueva?grupo=${x.group.id}&fecha=${x.date}&tipo=${TIPO[x.slot.kind]}`;
+}
+
+/** Tipos de semana (microciclo), en el orden en que se suelen usar. */
+export const CYCLES: Record<Microcycle, { name: string; hint: string; color: string; text: string }> = {
+  adaptacion: { name: "Adaptación", hint: "Volver al ritmo: carga baja, técnica y movilidad.", color: "#2F6FDB", text: "#FFFFFF" },
+  ajuste: { name: "Ajuste", hint: "Carga media: afinar lo táctico y corregir.", color: "#0F9F8F", text: "#FFFFFF" },
+  choque: { name: "Choque", hint: "Semana de carga: la más exigente del ciclo.", color: "#E0322B", text: "#FFFFFF" },
+  descarga: { name: "Descarga", hint: "Bajar el volumen para recuperar y asimilar.", color: "#8A9AA6", text: "#111111" },
+  competencia: { name: "Competencia", hint: "Mantenimiento: llegar bien al partido.", color: "#F2A623", text: "#231800" },
+};
+export const CYCLE_KEYS = Object.keys(CYCLES) as Microcycle[];
+
+/** Qué semana es para un grupo (por cualquier fecha de esa semana). */
+export function cycleOf(group: Pick<Group, "cycle">, monday: string): Microcycle | null {
+  const c = group.cycle?.[monday];
+  return c && c in CYCLES ? c : null;
 }

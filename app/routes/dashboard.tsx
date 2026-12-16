@@ -1,11 +1,12 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
+import { CycleChip } from "~/components/ScheduleBits";
 import { useAppData } from "./app-layout";
 import { Empty } from "~/components/bits";
 import { PENDING_CLUB } from "~/components/ClubCard";
 import { getScope } from "~/lib/scope";
 import { SessionRow } from "~/components/SessionRow";
-import { newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule";
+import { cycleOf, newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule";
 import { addDays, weekStart } from "~/lib/stats";
 import { scoped } from "~/lib/scope";
 import { getStore } from "~/lib/store";
@@ -34,6 +35,10 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { profile, club, mode } = useAppData();
   const invited = mode === "supabase" && !club && typeof localStorage !== "undefined" && !!localStorage.getItem(PENDING_CLUB);
   const { sessions, upcoming, groups, players, notices, todays, taken, thisWeek, nextMatch, pending, todaySlots, toBuild, hasSchedule } = loaderData;
+  const weekCycles = groups.flatMap((g) => {
+    const c = cycleOf(g, weekStart(todayLocal()));
+    return c ? [{ g, c }] : [];
+  });
   const covered = new Set(todaySlots.map((x) => x.session?.id).filter(Boolean));
   const loose = todays.filter((s) => !covered.has(s.id));
   const attendBtn = (s: (typeof todays)[number]) =>
@@ -66,6 +71,16 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             Cargar un partido
           </Link>
         </div>
+        {weekCycles.length > 0 && (
+          <p className="mt-5 flex flex-wrap items-center gap-2 text-sm text-paper/70">
+            Esta semana:
+            {weekCycles.map(({ g, c }) => (
+              <Link viewTransition key={g.id} to={`/app/grupos/${g.id}#semanas`}>
+                <CycleChip cycle={c} prefix={groups.length > 1 ? g.name : undefined} />
+              </Link>
+            ))}
+          </p>
+        )}
         {nextMatch && nextMatch.date !== todayLocal() && (
           <p className="mt-5 text-sm text-paper/70">
             Próximo partido:{" "}

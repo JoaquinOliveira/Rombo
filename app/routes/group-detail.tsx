@@ -5,7 +5,7 @@ import { todayLocal } from "~/lib/util";
 import { Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/group-detail";
 import { useAppData } from "./app-layout";
-import { ScheduleCard } from "~/components/ScheduleBits";
+import { CycleCard, ScheduleCard } from "~/components/ScheduleBits";
 import { SessionRow } from "~/components/SessionRow";
 import { GroupForm } from "~/components/TeamForms";
 import { getStore } from "~/lib/store";
@@ -97,6 +97,14 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
         slots={group.schedule}
         onChange={async (schedule) => {
           await getStore().saveGroup({ id: group.id, name: group.name, category: group.category, color: group.color, schedule });
+          await revalidate();
+        }}
+      />
+
+      <CycleCard
+        cycle={group.cycle}
+        onChange={async (cycle) => {
+          await getStore().saveGroup({ id: group.id, name: group.name, category: group.category, color: group.color, cycle });
           await revalidate();
         }}
       />

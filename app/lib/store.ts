@@ -8,7 +8,7 @@ import { accessToken, nowIso, uid } from "./util";
 export type ProfileInput = Omit<Profile, "id" | "createdAt" | "updatedAt" | "plan" | "acceptedTermsAt">;
 export type ExerciseInput = Omit<Exercise, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
 export type SessionInput = Omit<TrainingSession, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
-export type GroupInput = Pick<Group, "name" | "category" | "color"> & { id?: string; schedule?: Group["schedule"] };
+export type GroupInput = Pick<Group, "name" | "category" | "color"> & { id?: string; schedule?: Group["schedule"]; cycle?: Group["cycle"] };
 export type PlayerInput = Pick<Player, "name" | "position" | "notes" | "groupIds"> & Partial<Pick<Player, "status" | "statusNote" | "statusSince">> & { id?: string };
 export type TestInput = Pick<FitnessTest, "playerId" | "date" | "test" | "value">;
 export type LogInput = Omit<WorkoutLog, "id" | "ownerId" | "createdAt" | "updatedAt" | "source"> & { id?: string };
@@ -22,7 +22,7 @@ export interface Portal {
   club: string;
   /** Estética del club (color y escudo), si el entrenador está en uno. */
   brand?: { color: string; logo: string } | null;
-  groups: { id: string; name: string; color: string }[];
+  groups: { id: string; name: string; color: string; cycle?: Group["cycle"] }[];
   sessions: TrainingSession[];
   logs: WorkoutLog[];
   exercises: Exercise[];
@@ -252,7 +252,7 @@ const demoStore: Store = {
     writeDemo(d);
   },
   async listGroups() {
-    return readDemo().groups.map((g) => ({ ...g, schedule: g.schedule ?? [] })).sort(byName);
+    return readDemo().groups.map((g) => ({ ...g, schedule: g.schedule ?? [], cycle: g.cycle ?? {} })).sort(byName);
   },
   async saveGroup(g) {
     const d = readDemo();
@@ -261,7 +261,7 @@ const demoStore: Store = {
     const plan = d.profile?.plan ?? "free";
     const cap = PLANS[plan].groups;
     if (!prev && cap !== null && d.groups.length >= cap) throw new Error(groupLimitMessage(plan));
-    const saved: Group = { name: g.name, category: g.category, color: g.color, schedule: g.schedule ?? prev?.schedule ?? [], id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", createdAt: prev?.createdAt ?? now, updatedAt: now };
+    const saved: Group = { name: g.name, category: g.category, color: g.color, schedule: g.schedule ?? prev?.schedule ?? [], cycle: g.cycle ?? prev?.cycle ?? {}, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", createdAt: prev?.createdAt ?? now, updatedAt: now };
     d.groups = [saved, ...d.groups.filter((x) => x.id !== saved.id)];
     writeDemo(d);
     return saved;
@@ -406,7 +406,7 @@ const demoStore: Store = {
       player: { ...player, notes: "" },
       coachName: d.profile?.fullName ?? "Tu entrenador",
       club: d.profile?.club ?? "",
-      groups: d.groups.filter((g) => player.groupIds.includes(g.id)).map(({ id, name, color }) => ({ id, name, color })),
+      groups: d.groups.filter((g) => player.groupIds.includes(g.id)).map(({ id, name, color, cycle }) => ({ id, name, color, cycle })),
       sessions,
       logs: d.logs.filter((l) => l.playerId === player.id),
       exercises: d.exercises.filter((e) => exIds.has(e.id)),
@@ -492,7 +492,7 @@ const toSession = (r: Row): TrainingSession => ({
   updatedAt: r.updated_at,
 });
 
-const toGroup = (r: Row): Group => ({ id: r.id, ownerId: r.owner_id, name: r.name, category: r.category ?? "", color: r.color ?? "#2F6FDB", schedule: Array.isArray(r.schedule) ? r.schedule : [], createdAt: r.created_at, updatedAt: r.updated_at });
+const toGroup = (r: Row): Group => ({ id: r.id, ownerId: r.owner_id, name: r.name, category: r.category ?? "", color: r.color ?? "#2F6FDB", schedule: Array.isArray(r.schedule) ? r.schedule : [], cycle: r.cycle && typeof r.cycle === "object" && !Array.isArray(r.cycle) ? r.cycle : {}, createdAt: r.created_at, updatedAt: r.updated_at });
 
 const toPlayer = (r: Row): Player => ({
   id: r.id,
@@ -838,7 +838,7 @@ const supabaseStore: Store = {
   },
   async saveGroup(g) {
     const owner = await requireUserId();
-    const r = check(await getSupabase().from("groups").upsert({ ...(g.id ? { id: g.id } : {}), owner_id: owner, name: g.name, category: g.category, color: g.color, ...(g.schedule ? { schedule: g.schedule } : {}) }).select().single());
+    const r = check(await getSupabase().from("groups").upsert({ ...(g.id ? { id: g.id } : {}), owner_id: owner, name: g.name, category: g.category, color: g.color, ...(g.schedule ? { schedule: g.schedule } : {}), ...(g.cycle ? { cycle: g.cycle } : {}) }).select().single());
     return toGroup(r);
   },
   async deleteGroup(id) {

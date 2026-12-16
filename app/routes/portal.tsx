@@ -1,5 +1,9 @@
 import type { Route } from "./+types/portal";
 import { AthleteHome } from "~/components/AthleteHome";
+import { CycleChip } from "~/components/ScheduleBits";
+import { CYCLES, cycleOf } from "~/lib/schedule";
+import { weekStart } from "~/lib/stats";
+import { todayLocal } from "~/lib/util";
 import { ClubMark, Wordmark } from "~/components/Logo";
 import { brandVars } from "~/lib/brand";
 import { BASE_EXERCISES } from "~/lib/base-exercises";
@@ -18,6 +22,11 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 
 export default function Portal({ loaderData }: Route.ComponentProps) {
   const { portal } = loaderData;
+  const monday = weekStart(todayLocal());
+  const portalCycles = (portal?.groups ?? []).flatMap((g) => {
+    const c = g.cycle ? cycleOf({ cycle: g.cycle }, monday) : null;
+    return c ? [{ g, c }] : [];
+  });
   return (
     <div className="min-h-dvh" style={brandVars(portal?.brand?.color) as React.CSSProperties}>
       <header className="border-b border-sand bg-paper/90">
@@ -37,6 +46,16 @@ export default function Portal({ loaderData }: Route.ComponentProps) {
       <main className="mx-auto max-w-2xl px-4 py-6">
         {portal ? (
           <>
+            {portalCycles.length > 0 && (
+              <div className="mb-4 flex flex-col gap-1 rounded-2xl bg-white p-4">
+                {portalCycles.map(({ g, c }) => (
+                  <p key={g.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <CycleChip cycle={c} prefix={portalCycles.length > 1 ? g.name : "Semana de"} />
+                    <span className="text-soft">{CYCLES[c].hint}</span>
+                  </p>
+                ))}
+              </div>
+            )}
             <AthleteHome
               player={portal.player}
               coachName={portal.club ? `${portal.coachName} · ${portal.club}` : portal.coachName}

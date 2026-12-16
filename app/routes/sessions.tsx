@@ -5,7 +5,8 @@ import type { Route } from "./+types/sessions";
 import { Empty, PageHeader } from "~/components/bits";
 import { SessionRow } from "~/components/SessionRow";
 import { SessionBadges } from "~/components/GymBits";
-import { newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule";
+import { cycleOf, newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule";
+import { CycleChip } from "~/components/ScheduleBits";
 import { sessionHref, VENUES } from "~/lib/session-text";
 import { addDays, sessionMinutes, weekStart } from "~/lib/stats";
 import { scoped } from "~/lib/scope";
@@ -36,6 +37,10 @@ function WeekView({ list, groups, all, showSlots }: { list: TrainingSession[]; g
   const gById = new Map(groups.map((g) => [g.id, g]));
   const undated = list.filter((s) => !s.date);
   // Horarios fijos sin sesión armada (de hoy en adelante).
+  const weekCycles = (showSlots ?? groups).flatMap((g) => {
+    const c = cycleOf(g, start);
+    return c ? [{ g, c }] : [];
+  });
   const slots = showSlots ? slotsBetween(showSlots, all, days[0]! < today ? today : days[0]!, days[6]!).filter((x) => !x.session) : [];
   return (
     <div className="flex flex-col gap-4">
@@ -55,6 +60,17 @@ function WeekView({ list, groups, all, showSlots }: { list: TrainingSession[]; g
           </button>
         )}
       </div>
+      {weekCycles.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Tipo de semana">
+          {weekCycles.map(({ g, c }) => (
+            <li key={g.id}>
+              <Link viewTransition to={`/app/grupos/${g.id}#semanas`}>
+                <CycleChip cycle={c} prefix={weekCycles.length > 1 || groups.length > 1 ? g.name : "Semana de"} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <ol className="grid gap-2 md:grid-cols-7">
         {days.map((d, i) => {
           const items = list.filter((s) => s.date === d);

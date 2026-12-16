@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { DAYS, DAYS_SHORT, SLOT_KIND, sortSlots } from "~/lib/schedule";
-import type { ScheduleSlot } from "~/lib/types";
+import { CYCLE_KEYS, CYCLES, cycleOf, DAYS, DAYS_SHORT, SLOT_KIND, sortSlots } from "~/lib/schedule";
+import { addDays, weekStart } from "~/lib/stats";
+import type { Group, Microcycle, ScheduleSlot } from "~/lib/types";
+import { cx, todayLocal } from "~/lib/util";
 
 /** Horarios fijos de un grupo: se agregan y se sacan al toque. */
 export function ScheduleCard({ slots, onChange }: { slots: ScheduleSlot[]; onChange: (s: ScheduleSlot[]) => Promise<void> }) {
@@ -86,3 +88,92 @@ export function ScheduleCard({ slots, onChange }: { slots: ScheduleSlot[]; onCha
     </section>
   );
 }
+
+/** Etiqueta de color con el tipo de semana. */
+export function CycleChip({ cycle, prefix }: { cycle: Microcycle; prefix?: string }) {
+  const c = CYCLES[cycle];
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ background: c.color, color: c.text }} title={c.hint}>
+      {prefix && <span className="font-semibold opacity-80">{prefix}</span>}
+      {c.name}
+    </span>
+  );
+}
+
+/**
+ * Planificación de las semanas de un grupo: adaptación, ajuste, choque,
+ * descarga o competencia. Muestra la anterior, esta y las siete que vienen.
+ */
+export function CycleCard({ cycle, onChange }: { cycle: Group["cycle"]; onChange: (c: Group["cycle"]) => Promise<void> }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const now = weekStart(todayLocal());
+  const weeks = Array.from({ length: 9 }, (_, i) => addDays(now, (i - 1) * 7));
+
+  const set = async (monday: string, value: Microcycle | "") => {
+    setBusy(monday);
+    setError(null);
+    const next = { ...cycle };
+    if (value) next[monday] = value;
+    else delete next[monday];
+    // Las semanas viejas (más de un año) no hacen falta.
+    for (const k of Object.keys(next)) if (k < addDays(now, -364)) delete next[k];
+    try {
+      await onChange(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo guardar.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="card flex flex-col gap-4" id="semanas">
+      <div>
+        <h2 className="text-xl font-bold">Semanas</h2>
+        <p className="text-sm text-soft">Qué tipo de semana es cada una. Se ve en Sesiones, en el inicio y en el link del jugador.</p>
+      </div>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-soft">
+        {CYCLE_KEYS.map((k) => (
+          <li key={k} className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-full" style={{ background: CYCLES[k].color }} />
+            <b className="text-ink">{CYCLES[k].name}</b> {CYCLES[k].hint}
+          </li>
+        ))}
+      </ul>
+      <ul className="divide-y divide-sand">
+        {weeks.map((w, i) => {
+          const c = cycleOf({ cycle }, w);
+          return (
+            <li key={w} className={cx("flex items-center gap-3 py-2", w < now && "opacity-60")}>
+              <span className="w-28 flex-none text-sm">
+                <b>{w === now ? "Esta semana" : w === addDays(now, 7) ? "La que viene" : w < now ? "La pasada" : `En ${i - 1} semanas`}</b>
+                <span className="block text-xs text-mute">
+                  {dayMonth(w)} al {dayMonth(addDays(w, 6))}
+                </span>
+              </span>
+              <span className="size-3 flex-none rounded-full" style={{ background: c ? CYCLES[c].color : "transparent", boxShadow: c ? undefined : "inset 0 0 0 1.5px var(--color-sand)" }} aria-hidden="true" />
+              <select
+                className="field min-w-0 flex-1"
+                aria-label={`Tipo de semana del ${dayMonth(w)}`}
+                value={c ?? ""}
+                disabled={busy === w}
+                onChange={(e) => void set(w, e.target.value as Microcycle | "")}
+              >
+                <option value="">Sin definir</option>
+                {CYCLE_KEYS.map((k) => (
+                  <option key={k} value={k}>
+                    {CYCLES[k].name}
+                  </option>
+                ))}
+              </select>
+            </li>
+          );
+        })}
+      </ul>
+      {error && <p className="text-sm text-rival">{error}</p>}
+    </section>
+  );
+}
+
+const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
