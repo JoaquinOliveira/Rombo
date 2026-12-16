@@ -86,6 +86,8 @@ export interface GymExercise {
   keys: string[];
   /** Para qué le sirve al futbolista. */
   use: string;
+  /** Solo en los ejercicios propios del entrenador. */
+  ownerId?: string;
 }
 
 export interface RoutineItem {
@@ -136,10 +138,10 @@ export interface Player {
   position: string;
   notes: string;
   groupIds: string[];
-  /** Código que el jugador usa para vincularse con su entrenador. */
-  inviteCode: string;
-  /** Cuenta del jugador, si ya se vinculó. */
-  linkedUserId: string | null;
+  /** Secreto del link personal: el jugador entra con él, sin cuenta. */
+  accessToken: string;
+  /** Última vez que abrió su link. */
+  lastSeenAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -159,6 +161,8 @@ export interface WorkoutLog {
   notes: string;
   /** Carga real por ejercicio de gimnasio (clave: uid del ítem de la rutina). */
   loads: Record<string, string>;
+  /** Quién lo cargó: el jugador desde su link o el entrenador (asistencia). */
+  source: "player" | "coach";
   createdAt: string;
   updatedAt: string;
 }
@@ -174,6 +178,8 @@ export interface Profile {
   categories: string[];
   avatarUrl: string | null;
   plan: PlanKey;
+  /** Cuándo aceptó los términos y la responsabilidad sobre los datos de sus jugadores. */
+  acceptedTermsAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -181,4 +187,14 @@ export interface Profile {
 export interface AppUser {
   id: string;
   email: string | null;
+}
+
+/** Aviso del entrenador a sus grupos ("se suspende por lluvia"). */
+export interface Notice {
+  id: string;
+  ownerId: string;
+  body: string;
+  /** Vacío = para todos sus jugadores. */
+  groupIds: string[];
+  createdAt: string;
 }

@@ -1,8 +1,8 @@
-import { NavLink, Outlet, redirect, useRouteLoaderData } from "react-router";
+import { Link, NavLink, Outlet, redirect, useRouteLoaderData } from "react-router";
 import type { Route } from "./+types/app-layout";
 import { Avatar } from "~/components/bits";
 import { Wordmark } from "~/components/Logo";
-import { getStore } from "~/lib/store";
+import { ensureGym, getStore } from "~/lib/store";
 import type { AppUser, Profile } from "~/lib/types";
 import { cx } from "~/lib/util";
 
@@ -12,6 +12,7 @@ export async function clientLoader() {
   if (!user) throw redirect("/entrar");
   const profile = await store.getProfile();
   if (!profile) throw redirect("/bienvenida");
+  await ensureGym();
   return { user, profile, mode: store.mode };
 }
 
@@ -25,6 +26,7 @@ const NAV = [
   { to: "/app/gimnasio", label: "Gimnasio", end: false, icon: "M2 12h2M20 12h2M6 7v10M18 7v10M4 9v6M20 9v6M6 12h12" },
   { to: "/app/sesiones", label: "Sesiones", end: false, icon: "M5 4h14v17H5zM8 9h8M8 13h8M8 17h5" },
   { to: "/app/estadisticas", label: "Estadísticas", end: false, icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
+  { to: "/app/avisos", label: "Avisos", end: false, icon: "M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 010 6M19 6a8 8 0 010 12" },
   { to: "/app/grupos", label: "Grupos", end: false, icon: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 6.5M18 14.8c2.4.6 4 2.4 4 5.2" },
   { to: "/app/perfil", label: "Perfil", end: false, icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6" },
 ];
@@ -65,8 +67,19 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
       <main className="mx-auto max-w-6xl px-4 py-6 md:py-10">
         <Outlet />
       </main>
+      <footer className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 pb-8 text-xs text-mute">
+        <Link to="/terminos" className="hover:text-ink">
+          Términos
+        </Link>
+        <Link to="/privacidad" className="hover:text-ink">
+          Privacidad
+        </Link>
+        <Link to="/app/plan" className="hover:text-ink">
+          Tu plan
+        </Link>
+      </footer>
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Principal">
-        {NAV.filter((n) => n.to !== "/app/gimnasio" && n.to !== "/app/perfil").map((n) => (
+        {NAV.filter((n) => n.to !== "/app/gimnasio" && n.to !== "/app/perfil" && n.to !== "/app/avisos").map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx("flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium", isActive ? "text-ink" : "text-mute")}>
             <Icon d={n.icon} />
             {n.to === "/app/estadisticas" ? "Datos" : n.label}

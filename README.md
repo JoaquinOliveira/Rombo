@@ -1,6 +1,12 @@
 # Rombo
 
-App para entrenadores de fútbol: biblioteca de ejercicios, pizarra para crear los propios, sesiones del día listas para mandar por WhatsApp y perfil de entrenador.
+App para entrenadores de fútbol, de cancha y de gimnasio:
+
+- Biblioteca de ejercicios de cancha (con pizarra para crear los propios) y de gimnasio (con editor para los propios).
+- Sesiones de cancha, gimnasio o las dos, con vista semanal, asignadas a grupos o jugadores sueltos.
+- **Link personal para cada jugador** (`/p/…`): sin cuenta ni descarga, ve su plan y los avisos y marca lo que hizo.
+- **Asistencia** en la cancha: quién vino y cuánto costó, para tener estadísticas aunque nadie abra su link.
+- Avisos a los grupos, estadísticas de cumplimiento y carga, y planes por cantidad de equipos y jugadores.
 
 ## Tecnología
 
@@ -29,6 +35,7 @@ Para usar cuentas reales:
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` | Compila la app en `build/client` (se publica como sitio estático) |
 | `npm run typecheck` | Revisa los tipos de TypeScript |
+| `npm run e2e` | Prueba de punta a punta en modo demo (con `npm run dev` corriendo; necesita Playwright) |
 
 ## Estructura
 
@@ -36,8 +43,11 @@ Para usar cuentas reales:
 app/
   components/   Pizarra (Pitch, PitchEditor), formularios y piezas de interfaz
   lib/          Tipos, catálogo, biblioteca base y acceso a datos (store.ts)
-  routes/       Pantallas: inicio, login, perfil, ejercicios, sesiones
+  routes/       Pantallas (portal.tsx es el link del jugador)
 supabase/migrations/  Esquema de la base de datos con seguridad por filas
+supabase/setup.sql    Todas las migraciones juntas, para un proyecto nuevo
+scripts/e2e-demo.cjs  Prueba de punta a punta
+.github/workflows/    CI (tipos y build) y un ping cada 3 días para que Supabase no se pause
 ```
 
 

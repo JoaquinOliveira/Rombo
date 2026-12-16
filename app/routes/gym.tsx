@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { BodyMap } from "~/components/BodyMap";
 import { Empty, PageHeader } from "~/components/bits";
 import { GymTag, LibraryTabs } from "~/components/GymBits";
-import { GYM_CATEGORIES, GYM_CATEGORY_KEYS, GYM_EXERCISES, GYM_TEMPLATES, ZONES } from "~/lib/gym";
+import { allGymExercises, GYM_CATEGORIES, GYM_CATEGORY_KEYS, GYM_TEMPLATES, isCustomGym, ZONES } from "~/lib/gym";
 import type { GymCategory } from "~/lib/types";
 import { norm } from "~/lib/util";
 
@@ -12,12 +12,15 @@ export default function Gym() {
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const n = norm(q);
-    return GYM_EXERCISES.filter((e) => (!cat || e.category === cat) && (!n || norm(`${e.title} ${e.zones.map((z) => ZONES[z]).join(" ")}`).includes(n)));
+    return allGymExercises().filter((e) => (!cat || e.category === cat) && (!n || norm(`${e.title} ${e.zones.map((z) => ZONES[z]).join(" ")}`).includes(n)));
   }, [cat, q]);
 
   return (
     <div>
       <PageHeader eyebrow="Biblioteca" title="Gimnasio">
+        <Link to="/app/gimnasio/nuevo" className="btn-ghost">
+          + Ejercicio propio
+        </Link>
         <Link to="/app/sesiones/nueva?tipo=gimnasio" className="btn-accent">
           + Nueva rutina
         </Link>
@@ -59,6 +62,7 @@ export default function Gym() {
               <BodyMap counts={Object.fromEntries(e.zones.map((z) => [z, 3]))} className="h-28 w-auto flex-none" label={`Zonas que trabaja ${e.title}`} />
               <div className="min-w-0">
                 <GymTag category={e.category} />
+                {isCustomGym(e.id) && <span className="ml-2 rounded-full bg-orange/20 px-2 py-0.5 text-xs font-semibold">Mío</span>}
                 <p className="mt-1 font-display text-lg font-bold leading-tight group-hover:underline">{e.title}</p>
                 <p className="text-sm text-soft">
                   {e.sets} x {e.reps}
@@ -70,7 +74,7 @@ export default function Gym() {
       ) : (
         <Empty title="No hay ejercicios con ese filtro" />
       )}
-      <p className="mt-8 text-sm text-soft">Series y cargas orientativas para jugadores sanos y con la técnica aprendida. Ajustalas con un preparador físico. RPE es el esfuerzo percibido, de 1 a 10.</p>
+      <p className="mt-8 text-sm text-soft">Series y cargas orientativas para jugadores sanos, mayores de 15 años y con la técnica aprendida. No reemplazan a un preparador físico ni el apto médico. Con chicos más chicos, priorizá técnica, peso corporal y juego. RPE es el esfuerzo percibido, de 1 a 10.</p>
     </div>
   );
 }

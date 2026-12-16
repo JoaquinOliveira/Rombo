@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, redirect, useNavigate, useSearchParams } from "react-router";
+import { Link, redirect, useNavigate } from "react-router";
 import { Wordmark } from "~/components/Logo";
 import { getStore, startDemo, supabaseConfigured } from "~/lib/store";
 import { getSupabase } from "~/lib/supabase";
@@ -8,11 +8,6 @@ export async function clientLoader() {
   const store = getStore();
   const user = await store.getUser();
   if (user) {
-    const next = localStorage.getItem("rombo.next");
-    if (next) {
-      localStorage.removeItem("rombo.next");
-      return redirect(next);
-    }
     return redirect((await store.getProfile()) ? "/app" : "/bienvenida");
   }
   return null;
@@ -23,8 +18,6 @@ const googleEnabled = import.meta.env.VITE_GOOGLE_LOGIN === "1";
 
 export default function Login() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const athlete = params.get("jugador") === "1";
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,8 +52,8 @@ export default function Login() {
           <Wordmark />
         </Link>
         <div className="card p-6 md:p-8">
-          <h1 className="text-3xl font-bold">{athlete ? "Entrá para ver tu plan" : "Entrá a Rombo"}</h1>
-          <p className="mt-2 text-soft">{athlete ? "Con tu Google o tu mail. Después quedás vinculado a tu entrenador." : "Tu biblioteca, tus sesiones y tu perfil de entrenador, en cualquier dispositivo."}</p>
+          <h1 className="text-3xl font-bold">Entrá a Rombo</h1>
+          <p className="mt-2 text-soft">Para entrenadores. Tus jugadores no necesitan cuenta: les mandás su link personal.</p>
 
           {supabaseConfigured ? (
             sent ? (
@@ -92,9 +85,12 @@ export default function Login() {
           )}
           {error && <p className="mt-4 text-sm font-medium text-rival" role="alert">{error}</p>}
 
-          {!athlete && <button type="button" onClick={demo} className="mt-6 w-full text-center text-sm font-semibold text-rust underline-offset-4 hover:underline">
+          <button type="button" onClick={demo} className="mt-6 w-full text-center text-sm font-semibold text-rust underline-offset-4 hover:underline">
             Probar sin cuenta (modo demo)
-          </button>}
+          </button>
+          <p className="mt-4 text-center text-xs text-mute">
+            Al entrar aceptás los <Link to="/terminos" className="underline">términos</Link> y la <Link to="/privacidad" className="underline">política de privacidad</Link>.
+          </p>
         </div>
       </div>
     </div>

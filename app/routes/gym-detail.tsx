@@ -1,17 +1,23 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/gym-detail";
 import { BodyMap } from "~/components/BodyMap";
 import { GymTag } from "~/components/GymBits";
-import { gymById, ZONES } from "~/lib/gym";
+import { gymById, isCustomGym, ZONES } from "~/lib/gym";
+import { ensureGym, getStore } from "~/lib/store";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  await ensureGym();
   const ex = gymById.get(params.id);
   if (!ex) throw new Response("No encontrado", { status: 404 });
-  return { ex };
+  const custom = isCustomGym(ex.id);
+  // Para avisar antes de borrar uno que ya está en rutinas.
+  const usedIn = custom ? (await getStore().listSessions()).filter((s) => s.gym.some((g) => g.exerciseId === ex.id)).length : 0;
+  return { ex, custom, usedIn };
 }
 
 export default function GymDetail({ loaderData }: Route.ComponentProps) {
-  const { ex } = loaderData;
+  const { ex, custom, usedIn } = loaderData;
+  const navigate = useNavigate();
   return (
     <article>
       <Link to="/app/gimnasio" className="text-sm font-semibold text-soft hover:text-ink">
@@ -28,9 +34,20 @@ export default function GymDetail({ loaderData }: Route.ComponentProps) {
             · pausa {ex.rest} s · {ex.load}
           </p>
         </div>
-        <Link to={`/app/sesiones/nueva?tipo=gimnasio&agregar=${ex.id}`} className="btn-accent">
-          Usar en una rutina
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {custom ? (
+            <Link to={`/app/gimnasio/${ex.id}/editar`} className="btn-ghost">
+              Editar
+            </Link>
+          ) : (
+            <Link to={`/app/gimnasio/nuevo?desde=${ex.id}`} className="btn-ghost">
+              Hacer mi versión
+            </Link>
+          )}
+          <Link to={`/app/sesiones/nueva?tipo=gimnasio&agregar=${ex.id}`} className="btn-accent">
+            Usar en una rutina
+          </Link>
+        </div>
       </header>
       <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,320px)_1fr]">
         <div className="card">
@@ -54,12 +71,29 @@ export default function GymDetail({ loaderData }: Route.ComponentProps) {
               ))}
             </ul>
           </section>
-          <p className="rounded-xl bg-pitch/10 p-4">
-            <b>En la cancha:</b> {ex.use}
-          </p>
-          <p>
-            <b>Materiales:</b> {ex.materials}
-          </p>
+          {ex.use && (
+            <p className="rounded-xl bg-pitch/10 p-4">
+              <b>En la cancha:</b> {ex.use}
+            </p>
+          )}
+          {ex.materials && (
+            <p>
+              <b>Materiales:</b> {ex.materials}
+            </p>
+          )}
+          {custom && (
+            <button
+              className="self-start text-sm font-semibold text-rival hover:underline"
+              onClick={async () => {
+                const warn = usedIn ? ` Está en ${usedIn === 1 ? "1 rutina" : `${usedIn} rutinas`}: ahí va a quedar como “ejercicio borrado”.` : "";
+                if (!window.confirm?.(`¿Borrar ${ex.title}?${warn}`)) return;
+                await getStore().deleteGymExercise(ex.id);
+                navigate("/app/gimnasio");
+              }}
+            >
+              Borrar ejercicio
+            </button>
+          )}
         </div>
       </div>
     </article>

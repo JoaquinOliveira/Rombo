@@ -40,8 +40,9 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
   const avgAdh = withAdh.length ? Math.round(withAdh.reduce((t, r) => t + r.st.adherence!, 0) / withAdh.length) : null;
   const week = teamLogs.filter((l) => l.done && l.date >= addDays(today, -6) && l.date <= today);
   const rpes = teamLogs.filter((l) => l.done && l.rpe && l.date >= addDays(today, -27)).map((l) => l.rpe!);
-  const linked = players.filter((p) => p.linkedUserId).length;
-  const limit = PLANS[profile.plan].linked;
+  const since = addDays(today, -13);
+  const recent = new Set(logs.filter((l) => l.date >= since).map((l) => l.playerId));
+  const active = team.filter((p) => recent.has(p.id) || (p.lastSeenAt && p.lastSeenAt.slice(0, 10) >= since)).length;
   const comments = teamLogs.filter((l) => l.notes.trim()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   const pName = new Map(players.map((p) => [p.id, p.name]));
   const sTitle = new Map(sessions.map((s) => [s.id, s.title || "Entrenamiento"]));
@@ -55,7 +56,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
           <Link to="/app/grupos" className="font-semibold text-rust">
             Sumalos acá
           </Link>
-          , asignales entrenamientos y vinculalos para que registren lo que hacen.
+          , asignales entrenamientos y tomá asistencia o mandales su link para que registren lo que hacen.
         </Empty>
       </div>
     );
@@ -80,13 +81,13 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
         <Stat value={week.length} label="entrenamientos hechos" hint="últimos 7 días" />
         <Stat value={rpes.length ? (rpes.reduce((a, b) => a + b, 0) / rpes.length).toFixed(1).replace(".", ",") : "–"} label="esfuerzo promedio" hint="de 1 a 10" />
         <Link to="/app/plan" className="block">
-          <Stat value={`${linked}${limit === null ? "" : `/${limit}`}`} label="jugadores vinculados" hint={`Plan ${PLANS[profile.plan].name}`} />
+          <Stat value={`${active}/${team.length}`} label="jugadores activos" hint={`últimos 14 días · plan ${PLANS[profile.plan].name}`} />
         </Link>
       </section>
 
       {!logs.length && (
         <p className="rounded-2xl bg-gold/30 p-4">
-          Todavía no hay registros. Aparecen cuando tus jugadores marcan un entrenamiento como hecho. Desde la ficha de cada jugador podés mandarle su link de vinculación o <b>ver la app como él</b>.
+          Todavía no hay registros. Hay dos formas de que aparezcan: <b>tomá asistencia</b> desde cada sesión (en la cancha, 20 segundos), o mandale a cada jugador su <b>link personal</b> desde su ficha para que marque lo que hizo.
         </p>
       )}
 
@@ -139,7 +140,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
                       )}
                       {p.name}
                     </Link>
-                    {!p.linkedUserId && <span className="ml-2 text-xs text-mute">sin vincular</span>}
+                    {!p.lastSeenAt && <span className="ml-2 text-xs text-mute">no abrió su link</span>}
                   </td>
                   <td className="p-3">
                     <Meter value={st.adherence} />
@@ -153,7 +154,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-mute">“vs. promedio” compara la carga de los últimos 7 días con el promedio semanal del último mes. Arriba de 1,5x sube el riesgo de lesión.</p>
+        <p className="mt-2 text-xs text-mute">“vs. promedio” compara la carga de los últimos 7 días con el promedio semanal del último mes. Un salto por encima de 1,5x conviene mirarlo y charlarlo: es una señal para ajustar, no un diagnóstico.</p>
       </section>
 
       {comments.length > 0 && (

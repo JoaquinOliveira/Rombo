@@ -6,9 +6,9 @@ import { BASE_EXERCISES } from "~/lib/base-exercises";
 const hero = BASE_EXERCISES.find((e) => e.id === "base-tres2") ?? BASE_EXERCISES[0]!;
 
 const FEATURES = [
-  { t: "Tu pizarra", d: "Arrastrá jugadores, conos, arcos y flechas. Cada ejercicio que creás queda en tu biblioteca." },
-  { t: "La sesión del día", d: "Elegí ejercicios, ajustá los minutos y mirá cómo repartís el tiempo." },
-  { t: "Al grupo, en un toque", d: "La sesión sale lista para pegar en el grupo de WhatsApp." },
+  { t: "Cancha y gimnasio", d: "Tu pizarra para los ejercicios de campo y rutinas de fuerza y prevención. Todo lo que creás queda en tu biblioteca." },
+  { t: "Cada jugador, su link", d: "Sin descargar nada ni crear cuenta: abre su link, ve su plan, tus avisos y marca lo que hizo." },
+  { t: "Asistencia en 20 segundos", d: "Marcás quién vino y cuánto costó. Ves quién cumple y cómo viene la carga del plantel." },
 ];
 
 export default function Home() {
@@ -24,7 +24,7 @@ export default function Home() {
         <div>
           <p className="eyebrow mb-4 text-orange">Para entrenadores de fútbol</p>
           <h1 className="font-display text-[clamp(56px,9vw,112px)] font-bold uppercase leading-[.9] tracking-tight">Rombo</h1>
-          <p className="mt-6 max-w-xl text-xl text-paper/85">Planificá los entrenamientos de cancha y gimnasio, creá tus propios ejercicios y mandalos al grupo en un minuto.</p>
+          <p className="mt-6 max-w-xl text-xl text-paper/85">Planificá cancha y gimnasio, mandale a cada jugador su plan con un link y seguí quién cumple. Sin planillas.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/entrar" className="btn-accent">
               Empezar gratis
@@ -44,6 +44,14 @@ export default function Home() {
             </div>
           ))}
         </div>
+        <footer className="mx-auto flex max-w-6xl gap-4 px-5 pb-8 text-sm text-soft">
+          <Link to="/terminos" className="hover:text-ink">
+            Términos
+          </Link>
+          <Link to="/privacidad" className="hover:text-ink">
+            Privacidad
+          </Link>
+        </footer>
       </section>
     </div>
   );

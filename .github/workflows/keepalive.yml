@@ -1,0 +1,18 @@
+# El plan gratis de Supabase pausa la base tras una semana sin uso.
+# Esto la consulta cada 3 días para que no se duerma.
+name: Mantener Supabase despierto
+on:
+  schedule:
+    - cron: "17 13 */3 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consultar la base
+        run: |
+          set -a; . ./.env.production; set +a
+          curl -fsS -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/plan_caps" \
+            -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Content-Type: application/json" \
+            -d '{"p_plan":"free"}'

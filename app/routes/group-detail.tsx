@@ -48,6 +48,9 @@ export default function GroupDetail({ loaderData }: Route.ComponentProps) {
             <button className="btn-ghost" onClick={() => setEditing((x) => !x)}>
               Editar
             </button>
+            <Link to={`/app/avisos?grupo=${group.id}`} className="btn-ghost">
+              Mandar aviso
+            </Link>
             <Link to={`/app/sesiones/nueva?grupo=${group.id}`} className="btn-accent">
               + Entrenamiento para el grupo
             </Link>

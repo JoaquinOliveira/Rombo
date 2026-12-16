@@ -5,7 +5,7 @@ import { PHASES } from "~/lib/catalog";
 import { gymById } from "~/lib/gym";
 import { sessionMinutes, sessionsFor, weeklyLoads, playerStats } from "~/lib/stats";
 import type { LogInput } from "~/lib/store";
-import type { Exercise, Player, TrainingSession, WorkoutLog } from "~/lib/types";
+import type { Exercise, Notice, Player, TrainingSession, WorkoutLog } from "~/lib/types";
 import { cx, formatDate, todayLocal } from "~/lib/util";
 
 const RPE_TEXT = ["", "Muy suave", "Suave", "Suave", "Moderado", "Moderado", "Exigente", "Exigente", "Muy exigente", "Muy exigente", "Al máximo"];
@@ -88,6 +88,34 @@ function LogForm({ s, player, log, onSave, onCancel }: { s: TrainingSession; pla
   );
 }
 
+function HowTo({ steps, keys }: { steps: string[]; keys: string[] }) {
+  return (
+    <details className="mt-0.5">
+      <summary className="cursor-pointer text-xs font-semibold text-rust">Cómo se hace</summary>
+      <ol className="mt-1 list-decimal space-y-0.5 pl-5 text-soft">
+        {steps.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ol>
+      {keys.length > 0 && <p className="mt-1 text-xs text-soft">Claves: {keys.join(" · ")}</p>}
+    </details>
+  );
+}
+
+export function NoticeList({ notices }: { notices: Notice[] }) {
+  if (!notices.length) return null;
+  return (
+    <section aria-label="Avisos" className="flex flex-col gap-2">
+      {notices.slice(0, 3).map((n) => (
+        <div key={n.id} className="rounded-2xl border-l-4 border-orange bg-white p-4">
+          <p className="eyebrow mb-1">Aviso · {formatDate(n.createdAt.slice(0, 10))}</p>
+          <p className="whitespace-pre-line">{n.body}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function SessionCard({ s, player, log, exercises, onSave }: { s: TrainingSession; player: Player; log?: WorkoutLog; exercises: Map<string, Exercise>; onSave: (l: LogInput) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [show, setShow] = useState(!log);
@@ -117,6 +145,7 @@ function SessionCard({ s, player, log, exercises, onSave }: { s: TrainingSession
                   return (
                     <li key={it.uid}>
                       {e?.title ?? "Ejercicio"} · {it.minutes} min {e && <span className="text-soft">({PHASES[e.phase].name})</span>}
+                      {e && e.steps.length > 0 && <HowTo steps={e.steps} keys={e.keys} />}
                     </li>
                   );
                 })}
@@ -134,6 +163,7 @@ function SessionCard({ s, player, log, exercises, onSave }: { s: TrainingSession
                       <b>{e?.title ?? "Ejercicio"}</b>: {it.sets} x {it.reps}
                       {it.load && it.load !== "—" ? ` · ${it.load}` : ""}
                       {e && <span className="text-soft"> · pausa {e.rest} s</span>}
+                      {e && e.steps.length > 0 && <HowTo steps={e.steps} keys={e.keys} />}
                     </li>
                   );
                 })}
@@ -165,7 +195,23 @@ function SessionCard({ s, player, log, exercises, onSave }: { s: TrainingSession
 }
 
 /** Lo que ve el jugador: su plan, registrar lo que hizo y sus números. */
-export function AthleteHome({ player, coachName, sessions, logs, exercises, onSave }: { player: Player; coachName: string; sessions: TrainingSession[]; logs: WorkoutLog[]; exercises: Map<string, Exercise>; onSave: (l: LogInput) => Promise<void> }) {
+export function AthleteHome({
+  player,
+  coachName,
+  sessions,
+  logs,
+  exercises,
+  notices = [],
+  onSave,
+}: {
+  player: Player;
+  coachName: string;
+  sessions: TrainingSession[];
+  logs: WorkoutLog[];
+  exercises: Map<string, Exercise>;
+  notices?: Notice[];
+  onSave: (l: LogInput) => Promise<void>;
+}) {
   const [all, setAll] = useState(false);
   const today = todayLocal();
   const mine = sessionsFor(player, sessions).sort((a, b) => (b.date ?? "9").localeCompare(a.date ?? "9"));
@@ -181,6 +227,7 @@ export function AthleteHome({ player, coachName, sessions, logs, exercises, onSa
         <h1 className="mt-2 text-4xl font-bold md:text-5xl">Hola, {player.name.split(" ")[0]}.</h1>
         <p className="mt-2 text-paper/80">{todo.length ? (todo.length === 1 ? "Tenés 1 entrenamiento para hacer." : `Tenés ${todo.length} entrenamientos para hacer.`) : "Estás al día."}</p>
       </section>
+      <NoticeList notices={notices} />
       <section className="grid grid-cols-3 gap-3">
         <Stat value={st.streak} label={st.streak === 1 ? "semana seguida" : "semanas seguidas"} />
         <Stat value={monthDone} label="hechos este mes" />
@@ -216,6 +263,7 @@ export function AthleteHome({ player, coachName, sessions, logs, exercises, onSa
           )}
         </section>
       )}
+      <p className="text-xs text-mute">Si algo te duele, pará y avisale a tu entrenador. Las cargas son orientativas: no reemplazan el control médico.</p>
     </div>
   );
 }

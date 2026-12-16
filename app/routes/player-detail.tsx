@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/player-detail";
-import { useAppData } from "./app-layout";
 import { AlertList, Meter, Spark, Stat, WeekBars } from "~/components/Charts";
 import { SessionRow } from "~/components/SessionRow";
 import { PlayerForm } from "~/components/TeamForms";
-import { PLANS } from "~/lib/plans";
 import { gymProgress, playerAlerts, playerStats, sessionsFor } from "~/lib/stats";
 import { getStore } from "~/lib/store";
 import { formatDate, initials, todayLocal } from "~/lib/util";
@@ -15,76 +13,70 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const [groups, players, sessions, logs] = await Promise.all([store.listGroups(), store.listPlayers(), store.listSessions(), store.listLogs()]);
   const player = players.find((p) => p.id === params.id);
   if (!player) throw new Response("No encontrado", { status: 404 });
-  return { player, groups, players, allSessions: sessions, sessions: sessionsFor(player, sessions), logs: logs.filter((l) => l.playerId === player.id), mode: store.mode };
+  return { player, groups, players, allSessions: sessions, sessions: sessionsFor(player, sessions), logs: logs.filter((l) => l.playerId === player.id) };
 }
 
-function LinkCard({ player, mode, onChange }: { player: Route.ComponentProps["loaderData"]["player"]; mode: "demo" | "supabase"; onChange: () => Promise<void> }) {
-  const { profile } = useAppData();
+/** "hoy", "ayer", "hace 5 días". */
+function ago(iso: string) {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+  return days <= 0 ? "hoy" : days === 1 ? "ayer" : `hace ${days} días`;
+}
+
+export function portalUrl(token: string) {
+  return typeof window !== "undefined" ? `${window.location.origin}/p/${token}` : `/p/${token}`;
+}
+
+function LinkCard({ player, onChange }: { player: Route.ComponentProps["loaderData"]["player"]; onChange: () => Promise<void> }) {
   const [msg, setMsg] = useState<string | null>(null);
-  const url = typeof window !== "undefined" ? `${window.location.origin}/unirme/${player.inviteCode}` : `/unirme/${player.inviteCode}`;
-  const text = `Hola ${player.name.split(" ")[0]}! Te sumé a Rombo para que veas tus entrenamientos y registres lo que hacés. Entrá acá: ${url}`;
-  const act = async (f: () => Promise<unknown>, ok: string) => {
-    try {
-      await f();
-      setMsg(ok);
-      await onChange();
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "No se pudo.");
-    }
-  };
+  const url = portalUrl(player.accessToken);
+  const text = `Hola ${player.name.split(" ")[0]}! Este es tu link de Rombo: ahí ves tus entrenamientos y marcás lo que hiciste. No necesitás cuenta. Es solo tuyo, no lo compartas: ${url}`;
   return (
     <section className="card flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">Su cuenta</h2>
-        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${player.linkedUserId ? "bg-pitch text-paper" : "bg-paper-2 text-soft"}`}>{player.linkedUserId ? "Vinculado" : "Sin vincular"}</span>
+        <h2 className="text-xl font-bold">Su link personal</h2>
+        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${player.lastSeenAt ? "bg-pitch text-paper" : "bg-paper-2 text-soft"}`}>{player.lastSeenAt ? `Entró ${ago(player.lastSeenAt)}` : "Todavía no entró"}</span>
       </div>
-      {player.linkedUserId ? (
-        <p className="text-sm text-soft">Ve su plan en el celular y registra lo que hace. Cuenta para el tope de tu plan {PLANS[profile.plan].name}.</p>
-      ) : (
-        <>
-          <p className="text-sm text-soft">Mandale este link. Entra con su Google o su mail y queda vinculado a vos.</p>
-          <p className="rounded-xl bg-paper p-3 text-center font-mono text-2xl font-bold tracking-[0.3em]">{player.inviteCode}</p>
-          <div className="flex flex-wrap gap-2">
-            <a className="btn-accent" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
-              Mandar por WhatsApp
-            </a>
-            <button
-              className="btn-ghost"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(url);
-                  setMsg("Link copiado.");
-                } catch {
-                  setMsg(url);
-                }
-              }}
-            >
-              Copiar link
-            </button>
-          </div>
-        </>
-      )}
+      <p className="text-sm text-soft">Lo abre en el celular, sin crear cuenta, y ve su plan, tus avisos y registra lo que hizo. Si es menor, mandáselo a la familia.</p>
+      <div className="flex flex-wrap gap-2">
+        <a className="btn-accent" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+          Mandar por WhatsApp
+        </a>
+        <button
+          className="btn-ghost"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(url);
+              setMsg("Link copiado.");
+            } catch {
+              setMsg(url);
+            }
+          }}
+        >
+          Copiar link
+        </button>
+      </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <Link to={`/app/jugadores/${player.id}/vista`} className="font-semibold text-rust">
-          Ver la app como {player.name.split(" ")[0]}
+          Ver lo que ve {player.name.split(" ")[0]}
         </Link>
-        {mode === "demo" && !player.linkedUserId && (
-          <button className="font-semibold text-soft hover:text-ink" onClick={() => act(() => getStore().simulateLink(player.id), "Vinculado (simulado).")}>
-            Simular que se vinculó
-          </button>
-        )}
-        {player.linkedUserId ? (
-          <button className="font-semibold text-soft hover:text-ink" onClick={() => window.confirm?.(`¿Desvincular a ${player.name}? Deja de ver su plan; sus registros quedan.`) && act(() => getStore().unlinkPlayer(player.id), "Desvinculado.")}>
-            Desvincular
-          </button>
-        ) : (
-          <button className="font-semibold text-soft hover:text-ink" onClick={() => act(() => getStore().renewInviteCode(player.id), "Código nuevo generado. El anterior ya no sirve.")}>
-            Generar otro código
-          </button>
-        )}
+        <button
+          className="font-semibold text-soft hover:text-ink"
+          onClick={async () => {
+            if (!window.confirm?.("¿Cambiar el link? El anterior deja de andar y tenés que mandarle el nuevo.")) return;
+            try {
+              await getStore().renewAccessToken(player.id);
+              setMsg("Link nuevo listo. El anterior ya no anda.");
+              await onChange();
+            } catch (e) {
+              setMsg(e instanceof Error ? e.message : "No se pudo.");
+            }
+          }}
+        >
+          Cambiar link
+        </button>
       </div>
       {msg && (
-        <p className="text-sm font-medium text-pitch" role="status">
+        <p className="break-all text-sm font-medium text-pitch" role="status">
           {msg}
         </p>
       )}
@@ -93,7 +85,7 @@ function LinkCard({ player, mode, onChange }: { player: Route.ComponentProps["lo
 }
 
 export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
-  const { player, groups, players, allSessions, sessions, logs, mode } = loaderData;
+  const { player, groups, players, allSessions, sessions, logs } = loaderData;
   const { revalidate } = useRevalidator();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
@@ -182,7 +174,7 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
             <WeekBars weeks={st.weeks} />
           </section>
         </div>
-        <LinkCard player={player} mode={mode} onChange={reload} />
+        <LinkCard player={player} onChange={reload} />
       </div>
 
       {progress.length > 0 && (
@@ -220,7 +212,7 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
                   <SessionRow s={s} groups={groups} players={players} />
                   {l && (
                     <p className="px-2 text-sm text-soft">
-                      {l.done ? `✓ Hecho ${formatDate(l.date)} · esfuerzo ${l.rpe}/10 · ${l.minutes} min` : "✗ No lo pudo hacer"}
+                      {l.done ? `✓ ${l.source === "coach" ? "Presente" : "Hecho"} ${formatDate(l.date)}${l.rpe ? ` · esfuerzo ${l.rpe}/10` : ""}${l.minutes ? ` · ${l.minutes} min` : ""}` : l.source === "coach" ? "✗ Ausente" : "✗ No lo pudo hacer"}
                       {l.notes && ` · “${l.notes}”`}
                     </p>
                   )}

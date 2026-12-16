@@ -147,7 +147,25 @@ export const GYM_EXERCISES: GymExercise[] = RAW.map((r) => ({
   use: r.use,
 }));
 
-export const gymById = new Map(GYM_EXERCISES.map((e) => [e.id, e]));
+/** Todos los ejercicios de gimnasio conocidos: los de Rombo y los propios del entrenador. */
+export const gymById = new Map<string, GymExercise>(GYM_EXERCISES.map((e) => [e.id, e]));
+let custom: GymExercise[] = [];
+
+/** Suma los ejercicios propios del entrenador (o los que le compartieron al jugador). */
+export function registerGymExercises(list: GymExercise[]) {
+  for (const e of custom) gymById.delete(e.id);
+  custom = [...list];
+  for (const e of custom) gymById.set(e.id, e);
+}
+export function registerGymExercise(e: GymExercise) {
+  registerGymExercises([e, ...custom.filter((x) => x.id !== e.id)]);
+}
+export function unregisterGymExercise(id: string) {
+  registerGymExercises(custom.filter((x) => x.id !== id));
+}
+/** Propios primero, después la biblioteca de Rombo. */
+export const allGymExercises = () => [...custom, ...GYM_EXERCISES];
+export const isCustomGym = (id: string) => !id.startsWith("gym-");
 
 type RawTemplate = [string, string, [string, number, string, string][]];
 const RAW_TEMPLATES: Record<string, RawTemplate> = {

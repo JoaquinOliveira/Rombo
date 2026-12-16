@@ -3,7 +3,7 @@ import { PLANS } from "~/lib/plans";
 import { useAppData } from "./app-layout";
 import { Avatar, PageHeader } from "~/components/bits";
 import { ProfileForm } from "~/components/ProfileForm";
-import { getStore } from "~/lib/store";
+import { forgetGym, getStore } from "~/lib/store";
 
 export default function ProfilePage() {
   const { profile, user, mode } = useAppData();
@@ -42,6 +42,7 @@ export default function ProfilePage() {
             className="btn-ghost self-start"
             onClick={async () => {
               await getStore().signOut();
+              forgetGym();
               navigate("/");
             }}
           >

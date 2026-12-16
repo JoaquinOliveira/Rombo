@@ -6,13 +6,16 @@ import { AGES } from "~/lib/catalog";
 import { getStore } from "~/lib/store";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
-  const ex = await getStore().getExercise(params.id);
+  const store = getStore();
+  const ex = await store.getExercise(params.id);
   if (!ex) throw new Response("No encontrado", { status: 404 });
-  return { ex };
+  // Para avisar antes de borrar uno que ya está en sesiones.
+  const usedIn = ex.ownerId ? (await store.listSessions()).filter((s) => s.items.some((i) => i.exerciseId === ex.id)).length : 0;
+  return { ex, usedIn };
 }
 
 export default function ExerciseDetail({ loaderData }: Route.ComponentProps) {
-  const { ex } = loaderData;
+  const { ex, usedIn } = loaderData;
   const navigate = useNavigate();
   const mine = Boolean(ex.ownerId);
 
@@ -41,7 +44,7 @@ export default function ExerciseDetail({ loaderData }: Route.ComponentProps) {
               <button
                 className="btn-ghost text-rival"
                 onClick={async () => {
-                  if (!window.confirm?.("¿Borrar este ejercicio?")) return;
+                  if (!window.confirm?.(usedIn ? `Este ejercicio está en ${usedIn === 1 ? "1 sesión" : `${usedIn} sesiones`}: ahí va a quedar como “ejercicio borrado”. ¿Borrarlo igual?` : "¿Borrar este ejercicio?")) return;
                   await getStore().deleteExercise(ex.id);
                   navigate("/app/ejercicios");
                 }}

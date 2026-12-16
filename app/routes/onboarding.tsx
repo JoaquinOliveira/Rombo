@@ -1,10 +1,11 @@
-import { redirect, useNavigate } from "react-router";
+import { useState } from "react";
+import { Link, redirect, useNavigate } from "react-router";
 import type { Route } from "./+types/onboarding";
 import { Wordmark } from "~/components/Logo";
 import { ProfileForm } from "~/components/ProfileForm";
-import { getStore } from "~/lib/store";
+import { demoLeftovers, discardDemo, getStore, importDemoInto } from "~/lib/store";
 
-export async function clientLoader({ request }: Route.ClientLoaderArgs) {
+export async function clientLoader() {
   const store = getStore();
   // Al volver del link del mail, Supabase tarda un instante en guardar la sesión.
   let user = await store.getUser();
@@ -13,21 +14,18 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
     user = await store.getUser();
   }
   if (!user) return redirect("/entrar");
-  // Un jugador que venía de su link de vinculación vuelve ahí.
-  const next = localStorage.getItem("rombo.next");
-  if (next) {
-    localStorage.removeItem("rombo.next");
-    return redirect(next);
-  }
   const profile = await store.getProfile();
   if (profile) return redirect("/app");
-  // Si ya es jugador vinculado, va a su plan (salvo que quiera armar un perfil de entrenador).
-  if (store.mode === "supabase" && !new URL(request.url).searchParams.has("entrenador") && (await store.athleteHome()).length) return redirect("/jugador");
-  return { email: user.email };
+  return { email: user.email, demo: store.mode === "supabase" ? demoLeftovers() : null };
 }
 
 export default function Onboarding({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
+  const [terms, setTerms] = useState(false);
+  const [guardian, setGuardian] = useState(false);
+  const [bring, setBring] = useState(true);
+  const [status, setStatus] = useState<string | null>(null);
+  const { demo } = loaderData;
   const guess = loaderData.email ? loaderData.email.split("@")[0]!.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "";
   return (
     <div className="mx-auto max-w-xl px-5 py-10">
@@ -35,15 +33,58 @@ export default function Onboarding({ loaderData }: Route.ComponentProps) {
       <p className="eyebrow mt-10">Paso 1 de 1</p>
       <h1 className="mt-2 text-4xl font-bold">Armemos tu perfil de entrenador</h1>
       <p className="mt-2 text-soft">Te lleva un minuto. Después lo podés cambiar cuando quieras.</p>
-      <div className="card mt-8 p-6">
+      <div className="card mt-8 flex flex-col gap-6 p-6">
+        {demo && (
+          <label className="flex items-start gap-3 rounded-xl bg-paper-2 p-3 text-sm">
+            <input type="checkbox" className="mt-1 size-4" checked={bring} onChange={(e) => setBring(e.target.checked)} />
+            <span>
+              <b>Traer lo que armaste en la demo</b>: {[demo.exercises && `${demo.exercises} ejercicios`, demo.gym && `${demo.gym} de gimnasio`, demo.sessions && `${demo.sessions} sesiones`, demo.groups && `${demo.groups} grupos`, demo.players && `${demo.players} jugadores`].filter(Boolean).join(", ")}.
+            </span>
+          </label>
+        )}
+        <fieldset className="flex flex-col gap-3 text-sm">
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1 size-4" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+            <span>
+              Acepto los{" "}
+              <Link to="/terminos" target="_blank" className="font-semibold text-rust underline">
+                términos
+              </Link>{" "}
+              y la{" "}
+              <Link to="/privacidad" target="_blank" className="font-semibold text-rust underline">
+                política de privacidad
+              </Link>
+              .
+            </span>
+          </label>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1 size-4" checked={guardian} onChange={(e) => setGuardian(e.target.checked)} />
+            <span>Si cargo a menores de edad, cuento con la autorización de sus padres o tutores, y los entrenamientos que asigno son responsabilidad mía o de mi club.</span>
+          </label>
+        </fieldset>
         <ProfileForm
           initial={{ fullName: guess, club: "", role: "Entrenador", bio: "", categories: [], avatarUrl: null }}
           submitLabel="Crear mi perfil"
           onSubmit={async (p) => {
-            await getStore().saveProfile(p);
+            if (!terms || !guardian) throw new Error("Para seguir, marcá las dos casillas de arriba.");
+            const store = getStore();
+            await store.saveProfile(p);
+            await store.acceptTerms();
+            if (demo) {
+              if (bring) {
+                setStatus("Pasando lo de la demo a tu cuenta…");
+                const skipped = await importDemoInto(store);
+                if (skipped.length) window.alert?.(`No entraron en tu plan Gratis: ${skipped.join(", ")}. Podés sumarlos al pasarte a un plan más grande.`);
+              } else discardDemo();
+            }
             navigate("/app");
           }}
         />
+        {status && (
+          <p className="text-sm font-medium text-pitch" role="status">
+            {status}
+          </p>
+        )}
       </div>
     </div>
   );

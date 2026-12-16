@@ -1,29 +1,38 @@
 import { BASE_EXERCISES } from "./base-exercises";
 import { getSupabase, supabaseConfigured } from "./supabase";
-import { PLANS } from "./plans";
-import type { AppUser, Exercise, Group, PlanKey, Player, Profile, TrainingSession, WorkoutLog } from "./types";
-import { inviteCode, nowIso, uid } from "./util";
+import { registerGymExercise, registerGymExercises, unregisterGymExercise } from "./gym";
+import { groupLimitMessage, PLANS, playerLimitMessage } from "./plans";
+import type { AppUser, Exercise, Group, GymExercise, Notice, PlanKey, Player, Profile, TrainingSession, WorkoutLog } from "./types";
+import { accessToken, nowIso, uid } from "./util";
 
-export type ProfileInput = Omit<Profile, "id" | "createdAt" | "updatedAt" | "plan">;
+export type ProfileInput = Omit<Profile, "id" | "createdAt" | "updatedAt" | "plan" | "acceptedTermsAt">;
 export type ExerciseInput = Omit<Exercise, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
 export type SessionInput = Omit<TrainingSession, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
 export type GroupInput = Pick<Group, "name" | "category" | "color"> & { id?: string };
 export type PlayerInput = Pick<Player, "name" | "position" | "notes" | "groupIds"> & { id?: string };
-export type LogInput = Omit<WorkoutLog, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
+export type LogInput = Omit<WorkoutLog, "id" | "ownerId" | "createdAt" | "updatedAt" | "source"> & { id?: string };
+export type NoticeInput = Pick<Notice, "body" | "groupIds">;
+export type GymExerciseInput = Omit<GymExercise, "id" | "ownerId"> & { id?: string };
 
-/** Lo que ve un jugador vinculado: su ficha en cada entrenador, lo que tiene asignado y lo que registró. */
-export interface AthleteLink {
+/** Lo que ve el jugador desde su link personal. */
+export interface Portal {
   player: Player;
   coachName: string;
+  club: string;
+  groups: { id: string; name: string; color: string }[];
   sessions: TrainingSession[];
   logs: WorkoutLog[];
+  exercises: Exercise[];
+  gymExercises: GymExercise[];
+  notices: Notice[];
 }
 
-const fillProfile = (p: Profile): Profile => ({ ...p, plan: p.plan ?? "free" });
-const fillPlayer = (p: Player): Player => ({ ...p, inviteCode: p.inviteCode || inviteCode(), linkedUserId: p.linkedUserId ?? null });
-
-/** Error cuando el plan del entrenador no admite más jugadores vinculados. */
-export const limitMessage = (plan: PlanKey) => `Llegaste al tope de ${PLANS[plan].linked} jugadores vinculados del plan ${PLANS[plan].name}. Pasate a un plan más grande para sumar más.`;
+const fillProfile = (p: Profile): Profile => ({ ...p, plan: p.plan ?? "free", acceptedTermsAt: p.acceptedTermsAt ?? null });
+const fillPlayer = (p: Player & { inviteCode?: string; linkedUserId?: string | null }): Player => {
+  const { inviteCode: _c, linkedUserId: _l, ...rest } = p;
+  return { ...rest, accessToken: p.accessToken || accessToken(), lastSeenAt: p.lastSeenAt ?? null };
+};
+const fillLog = (l: WorkoutLog): WorkoutLog => ({ ...l, source: l.source ?? "player" });
 
 /** Completa los campos que no tenían las sesiones guardadas antes del gimnasio y los grupos. */
 const fillSession = (s: TrainingSession): TrainingSession => ({ ...s, gym: s.gym ?? [], period: s.period ?? "", groupIds: s.groupIds ?? [], playerIds: s.playerIds ?? [] });
@@ -52,20 +61,25 @@ export interface Store {
   /** Registros de entrenamiento de todos mis jugadores. */
   listLogs(): Promise<WorkoutLog[]>;
   saveLog(l: LogInput): Promise<WorkoutLog>;
-  /** Corta la vinculación: el jugador deja de ver el plan (sus registros quedan). */
-  unlinkPlayer(id: string): Promise<void>;
-  /** Cambia el código de vinculación (por si el anterior circuló de más). */
-  renewInviteCode(id: string): Promise<Player>;
-  /** Solo demo: simula que el jugador se vinculó con su código. */
-  simulateLink(id: string): Promise<void>;
+  /** Asistencia: guarda varios registros de una vez. */
+  saveLogs(l: LogInput[]): Promise<void>;
+  deleteLog(id: string): Promise<void>;
+  /** Cambia el link personal (el anterior deja de andar). */
+  renewAccessToken(id: string): Promise<Player>;
   /** Solo demo: cambia de plan sin pagar, para probar. */
   setPlan(plan: PlanKey): Promise<void>;
-  /** Lado jugador: se une al entrenador con el código. Devuelve el id de su ficha. */
-  joinWithCode(code: string): Promise<string>;
-  /** Lado jugador: todo lo que le asignaron sus entrenadores. */
-  athleteHome(): Promise<AthleteLink[]>;
-  /** Lado jugador: guarda un registro propio. */
-  saveMyLog(l: LogInput): Promise<WorkoutLog>;
+  /** Acepta los términos (se guarda la fecha). */
+  acceptTerms(): Promise<void>;
+  listNotices(): Promise<Notice[]>;
+  saveNotice(n: NoticeInput): Promise<Notice>;
+  deleteNotice(id: string): Promise<void>;
+  /** Ejercicios de gimnasio propios. También los suma a la biblioteca en memoria. */
+  listGymExercises(): Promise<GymExercise[]>;
+  saveGymExercise(e: GymExerciseInput): Promise<GymExercise>;
+  deleteGymExercise(id: string): Promise<void>;
+  /** Lado jugador, sin cuenta: lo que ve con su link. null si el link no existe. */
+  playerPortal(token: string): Promise<Portal | null>;
+  playerSaveLog(token: string, l: LogInput): Promise<void>;
 }
 
 const baseById = new Map(BASE_EXERCISES.map((e) => [e.id, e]));
@@ -83,6 +97,8 @@ interface DemoData {
   groups: Group[];
   players: Player[];
   logs: WorkoutLog[];
+  notices: Notice[];
+  gymExercises: GymExercise[];
 }
 
 function readDemo(): DemoData {
@@ -91,14 +107,16 @@ function readDemo(): DemoData {
     if (d && Array.isArray(d.exercises))
       return {
         groups: [],
-        logs: [],
+        notices: [],
+        gymExercises: [],
         ...d,
+        logs: (d.logs ?? []).map(fillLog),
         profile: d.profile ? fillProfile(d.profile) : null,
         sessions: (d.sessions ?? []).map(fillSession),
         players: (d.players ?? []).map(fillPlayer),
       };
   } catch {}
-  return { user: null, profile: null, exercises: [], sessions: [], groups: [], players: [], logs: [] };
+  return { user: null, profile: null, exercises: [], sessions: [], groups: [], players: [], logs: [], notices: [], gymExercises: [] };
 }
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name, "es");
@@ -124,7 +142,7 @@ const demoStore: Store = {
     const d = readDemo();
     if (!d.user) throw new Error("No hay sesión iniciada.");
     const now = nowIso();
-    d.profile = { ...p, plan: d.profile?.plan ?? "free", id: d.user.id, createdAt: d.profile?.createdAt ?? now, updatedAt: now };
+    d.profile = { ...p, plan: d.profile?.plan ?? "free", acceptedTermsAt: d.profile?.acceptedTermsAt ?? null, id: d.user.id, createdAt: d.profile?.createdAt ?? now, updatedAt: now };
     writeDemo(d);
     return d.profile;
   },
@@ -176,6 +194,9 @@ const demoStore: Store = {
     const d = readDemo();
     const now = nowIso();
     const prev = g.id ? d.groups.find((x) => x.id === g.id) : undefined;
+    const plan = d.profile?.plan ?? "free";
+    const cap = PLANS[plan].groups;
+    if (!prev && cap !== null && d.groups.length >= cap) throw new Error(groupLimitMessage(plan));
     const saved: Group = { name: g.name, category: g.category, color: g.color, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", createdAt: prev?.createdAt ?? now, updatedAt: now };
     d.groups = [saved, ...d.groups.filter((x) => x.id !== saved.id)];
     writeDemo(d);
@@ -186,6 +207,7 @@ const demoStore: Store = {
     d.groups = d.groups.filter((x) => x.id !== id);
     d.players = d.players.map((p) => ({ ...p, groupIds: p.groupIds.filter((g) => g !== id) }));
     d.sessions = d.sessions.map((s) => ({ ...s, groupIds: s.groupIds.filter((g) => g !== id) }));
+    d.notices = d.notices.filter((n) => !(n.groupIds.length === 1 && n.groupIds[0] === id)).map((n) => ({ ...n, groupIds: n.groupIds.filter((g) => g !== id) }));
     writeDemo(d);
   },
   async listPlayers() {
@@ -195,13 +217,16 @@ const demoStore: Store = {
     const d = readDemo();
     const now = nowIso();
     const prev = p.id ? d.players.find((x) => x.id === p.id) : undefined;
+    const plan = d.profile?.plan ?? "free";
+    const cap = PLANS[plan].players;
+    if (!prev && cap !== null && d.players.length >= cap) throw new Error(playerLimitMessage(plan));
     const saved: Player = {
       name: p.name,
       position: p.position,
       notes: p.notes,
       groupIds: p.groupIds,
-      inviteCode: prev?.inviteCode ?? inviteCode(),
-      linkedUserId: prev?.linkedUserId ?? null,
+      accessToken: prev?.accessToken ?? accessToken(),
+      lastSeenAt: prev?.lastSeenAt ?? null,
       id: prev?.id ?? uid(),
       ownerId: d.user?.id ?? "",
       createdAt: prev?.createdAt ?? now,
@@ -223,49 +248,106 @@ const demoStore: Store = {
   },
   async saveLog(l) {
     const d = readDemo();
-    const now = nowIso();
-    // Un registro por jugador y entrenamiento.
-    const prev = d.logs.find((x) => (l.id ? x.id === l.id : x.sessionId === l.sessionId && x.playerId === l.playerId));
-    const saved: WorkoutLog = { ...l, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", createdAt: prev?.createdAt ?? now, updatedAt: now };
-    d.logs = [saved, ...d.logs.filter((x) => x.id !== saved.id)];
-    writeDemo(d);
-    return saved;
+    return demoPutLog(d, l, "coach");
   },
-  async unlinkPlayer(id) {
+  async saveLogs(list) {
     const d = readDemo();
-    d.players = d.players.map((p) => (p.id === id ? { ...p, linkedUserId: null } : p));
+    for (const l of list) demoPutLog(d, l, "coach");
+  },
+  async deleteLog(id) {
+    const d = readDemo();
+    d.logs = d.logs.filter((x) => x.id !== id);
     writeDemo(d);
   },
-  async renewInviteCode(id) {
+  async renewAccessToken(id) {
     const d = readDemo();
-    d.players = d.players.map((p) => (p.id === id ? { ...p, inviteCode: inviteCode() } : p));
+    d.players = d.players.map((p) => (p.id === id ? { ...p, accessToken: accessToken() } : p));
     writeDemo(d);
     return d.players.find((p) => p.id === id)!;
-  },
-  async simulateLink(id) {
-    const d = readDemo();
-    const plan = d.profile?.plan ?? "free";
-    const limit = PLANS[plan].linked;
-    const linked = d.players.filter((p) => p.linkedUserId && p.id !== id).length;
-    if (limit !== null && linked >= limit) throw new Error(limitMessage(plan));
-    d.players = d.players.map((p) => (p.id === id ? { ...p, linkedUserId: "demo-jugador-" + p.id } : p));
-    writeDemo(d);
   },
   async setPlan(plan) {
     const d = readDemo();
     if (d.profile) d.profile = { ...d.profile, plan };
     writeDemo(d);
   },
-  async joinWithCode() {
-    throw new Error("En modo demo no hay cuentas de jugador. Usá “Ver como el jugador” desde su ficha.");
+  async acceptTerms() {
+    const d = readDemo();
+    if (d.profile) d.profile = { ...d.profile, acceptedTermsAt: nowIso() };
+    writeDemo(d);
   },
-  async athleteHome() {
-    return [];
+  async listNotices() {
+    return [...readDemo().notices].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
-  async saveMyLog(l) {
-    return this.saveLog(l);
+  async saveNotice(n) {
+    const d = readDemo();
+    const saved: Notice = { id: uid(), ownerId: d.user?.id ?? "", body: n.body, groupIds: n.groupIds, createdAt: nowIso() };
+    d.notices = [saved, ...d.notices];
+    writeDemo(d);
+    return saved;
+  },
+  async deleteNotice(id) {
+    const d = readDemo();
+    d.notices = d.notices.filter((n) => n.id !== id);
+    writeDemo(d);
+  },
+  async listGymExercises() {
+    const list = readDemo().gymExercises;
+    registerGymExercises(list);
+    return list;
+  },
+  async saveGymExercise(e) {
+    const d = readDemo();
+    const saved: GymExercise = { ...e, id: e.id ?? uid(), ownerId: d.user?.id ?? "" };
+    d.gymExercises = [saved, ...d.gymExercises.filter((x) => x.id !== saved.id)];
+    writeDemo(d);
+    registerGymExercise(saved);
+    return saved;
+  },
+  async deleteGymExercise(id) {
+    const d = readDemo();
+    d.gymExercises = d.gymExercises.filter((x) => x.id !== id);
+    writeDemo(d);
+    unregisterGymExercise(id);
+  },
+  async playerPortal(token) {
+    const d = readDemo();
+    const player = d.players.find((p) => p.accessToken === token);
+    if (!player) return null;
+    const sessions = d.sessions.filter((s) => s.playerIds.includes(player.id) || s.groupIds.some((g) => player.groupIds.includes(g)));
+    const exIds = new Set(sessions.flatMap((s) => s.items.map((i) => i.exerciseId)));
+    const gymIds = new Set(sessions.flatMap((s) => s.gym.map((i) => i.exerciseId)));
+    const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString();
+    return {
+      player: { ...player, notes: "" },
+      coachName: d.profile?.fullName ?? "Tu entrenador",
+      club: d.profile?.club ?? "",
+      groups: d.groups.filter((g) => player.groupIds.includes(g.id)).map(({ id, name, color }) => ({ id, name, color })),
+      sessions,
+      logs: d.logs.filter((l) => l.playerId === player.id),
+      exercises: d.exercises.filter((e) => exIds.has(e.id)),
+      gymExercises: d.gymExercises.filter((e) => gymIds.has(e.id)),
+      notices: d.notices.filter((n) => n.createdAt > monthAgo && (!n.groupIds.length || n.groupIds.some((g) => player.groupIds.includes(g)))).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    };
+  },
+  async playerSaveLog(token, l) {
+    const d = readDemo();
+    const player = d.players.find((p) => p.accessToken === token);
+    if (!player) throw new Error("Link inválido. Pedile uno nuevo a tu entrenador.");
+    demoPutLog(d, { ...l, playerId: player.id }, "player");
+    d.players = d.players.map((p) => (p.id === player.id ? { ...p, lastSeenAt: nowIso() } : p));
+    writeDemo(d);
   },
 };
+
+/** Un registro por jugador y entrenamiento. */
+function demoPutLog(d: DemoData, l: LogInput, source: WorkoutLog["source"]) {
+  const now = nowIso();
+  const prev = d.logs.find((x) => (l.id ? x.id === l.id : x.sessionId === l.sessionId && x.playerId === l.playerId));
+  const saved: WorkoutLog = { ...l, id: prev?.id ?? uid(), ownerId: d.user?.id ?? "", source, createdAt: prev?.createdAt ?? now, updatedAt: now };
+  d.logs = [saved, ...d.logs.filter((x) => x.id !== saved.id)];
+  writeDemo(d);
+  return saved;
+}
 
 /** Entra en modo demo: todo se guarda solo en este navegador. */
 export function startDemo(): AppUser {
@@ -289,6 +371,7 @@ const toProfile = (r: Row): Profile => ({
   categories: r.categories ?? [],
   avatarUrl: r.avatar_url ?? null,
   plan: r.plan ?? "free",
+  acceptedTermsAt: r.accepted_terms_at ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -335,8 +418,8 @@ const toPlayer = (r: Row): Player => ({
   position: r.position ?? "",
   notes: r.notes ?? "",
   groupIds: r.group_ids ?? [],
-  inviteCode: r.invite_code ?? "",
-  linkedUserId: r.linked_user_id ?? null,
+  accessToken: r.access_token ?? "",
+  lastSeenAt: r.last_seen_at ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -352,6 +435,7 @@ const toLog = (r: Row): WorkoutLog => ({
   minutes: r.minutes ?? null,
   notes: r.notes ?? "",
   loads: r.loads ?? {},
+  source: r.source ?? "player",
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -366,6 +450,24 @@ const logRow = (l: LogInput) => ({
   minutes: l.minutes,
   notes: l.notes,
   loads: l.loads,
+});
+
+const toNotice = (r: Row): Notice => ({ id: r.id, ownerId: r.owner_id, body: r.body, groupIds: r.group_ids ?? [], createdAt: r.created_at });
+
+const toGym = (r: Row): GymExercise => ({
+  id: r.id,
+  ownerId: r.owner_id,
+  title: r.title,
+  category: r.category,
+  zones: r.zones ?? [],
+  sets: r.sets,
+  reps: r.reps ?? "",
+  load: r.load ?? "",
+  rest: r.rest ?? 60,
+  materials: r.materials ?? "",
+  steps: r.steps ?? [],
+  keys: r.keys ?? [],
+  use: r.purpose ?? "",
 });
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
@@ -510,45 +612,95 @@ const supabaseStore: Store = {
     const r = check(await getSupabase().from("workout_logs").upsert(logRow(l), { onConflict: "session_id,player_id" }).select().single());
     return toLog(r);
   },
-  async unlinkPlayer(id) {
-    check(await getSupabase().from("players").update({ linked_user_id: null }).eq("id", id));
+  async saveLogs(list) {
+    if (!list.length) return;
+    check(await getSupabase().from("workout_logs").upsert(list.map(logRow), { onConflict: "session_id,player_id" }));
   },
-  async renewInviteCode(id) {
-    const r = check(await getSupabase().rpc("renew_invite_code", { p_player: id }));
-    return toPlayer(r);
+  async deleteLog(id) {
+    check(await getSupabase().from("workout_logs").delete().eq("id", id));
   },
-  async simulateLink() {
-    throw new Error("Con cuenta real, el jugador se vincula con su código.");
+  async renewAccessToken(id) {
+    return toPlayer(check(await getSupabase().rpc("renew_access_token", { p_player: id })) as Row);
   },
   async setPlan() {
     throw new Error("El plan se cambia al pagar la suscripción.");
   },
-  async joinWithCode(code) {
-    return check(await getSupabase().rpc("join_coach", { p_code: code.trim().toUpperCase() })) as string;
+  async acceptTerms() {
+    const id = await requireUserId();
+    check(await getSupabase().from("profiles").update({ accepted_terms_at: nowIso() }).eq("id", id));
   },
-  async athleteHome() {
-    const me = await requireUserId();
-    const players = (check(await getSupabase().from("players").select("*").eq("linked_user_id", me)) ?? []).map(toPlayer);
-    if (!players.length) return [];
-    const owners = [...new Set(players.map((p) => p.ownerId))];
-    const [sessions, logs, coaches] = await Promise.all([
-      getSupabase().from("sessions").select("*").in("owner_id", owners).order("date", { ascending: false }),
-      getSupabase().from("workout_logs").select("*").in("player_id", players.map((p) => p.id)),
-      getSupabase().from("profiles").select("id, full_name").in("id", owners),
-    ]);
-    const allSessions = (check(sessions) ?? []).map(toSession);
-    const allLogs = (check(logs) ?? []).map(toLog);
-    const names = new Map((check(coaches) ?? []).map((c: Row) => [c.id, c.full_name as string]));
-    return players.map((player) => ({
+  async listNotices() {
+    const id = await requireUserId();
+    return (check(await getSupabase().from("notices").select("*").eq("owner_id", id).order("created_at", { ascending: false }).limit(50)) ?? []).map(toNotice);
+  },
+  async saveNotice(n) {
+    const owner = await requireUserId();
+    return toNotice(check(await getSupabase().from("notices").insert({ owner_id: owner, body: n.body, group_ids: n.groupIds }).select().single()) as Row);
+  },
+  async deleteNotice(id) {
+    check(await getSupabase().from("notices").delete().eq("id", id));
+  },
+  async listGymExercises() {
+    const id = await requireUserId();
+    const list = (check(await getSupabase().from("gym_exercises").select("*").eq("owner_id", id).order("updated_at", { ascending: false })) ?? []).map(toGym);
+    registerGymExercises(list);
+    return list;
+  },
+  async saveGymExercise(e) {
+    const owner = await requireUserId();
+    const row = {
+      ...(e.id ? { id: e.id } : {}),
+      owner_id: owner,
+      title: e.title,
+      category: e.category,
+      zones: e.zones,
+      sets: e.sets,
+      reps: e.reps,
+      load: e.load,
+      rest: e.rest,
+      materials: e.materials,
+      steps: e.steps,
+      keys: e.keys,
+      purpose: e.use,
+    };
+    const saved = toGym(check(await getSupabase().from("gym_exercises").upsert(row).select().single()) as Row);
+    registerGymExercise(saved);
+    return saved;
+  },
+  async deleteGymExercise(id) {
+    check(await getSupabase().from("gym_exercises").delete().eq("id", id));
+    unregisterGymExercise(id);
+  },
+  async playerPortal(token) {
+    const r = check(await getSupabase().rpc("player_portal", { p_token: token })) as Row | null;
+    if (!r) return null;
+    const player: Player = { ...toPlayer({ ...r.player, notes: "", access_token: token }) };
+    return {
       player,
-      coachName: names.get(player.ownerId) ?? "Tu entrenador",
-      // La base ya filtra: solo llegan los entrenamientos asignados a él o a sus grupos.
-      sessions: allSessions.filter((s) => s.ownerId === player.ownerId && (s.playerIds.includes(player.id) || s.groupIds.some((g) => player.groupIds.includes(g)))),
-      logs: allLogs.filter((l) => l.playerId === player.id),
-    }));
+      coachName: r.coach?.full_name || "Tu entrenador",
+      club: r.coach?.club ?? "",
+      groups: r.groups ?? [],
+      // La base ya manda solo lo asignado a este jugador.
+      sessions: (r.sessions ?? []).map((x: Row) => ({ ...toSession(x), playerIds: [player.id] })),
+      logs: (r.logs ?? []).map(toLog),
+      exercises: (r.exercises ?? []).map(toExercise),
+      gymExercises: (r.gym_exercises ?? []).map(toGym),
+      notices: (r.notices ?? []).map(toNotice),
+    };
   },
-  async saveMyLog(l) {
-    return this.saveLog(l);
+  async playerSaveLog(token, l) {
+    check(
+      await getSupabase().rpc("player_save_log", {
+        p_token: token,
+        p_session: l.sessionId,
+        p_done: l.done,
+        p_rpe: l.rpe,
+        p_minutes: l.minutes,
+        p_notes: l.notes,
+        p_loads: l.loads,
+        p_date: l.date,
+      }),
+    );
   },
 };
 
@@ -562,3 +714,82 @@ export function getStore(): Store {
 }
 
 export { supabaseConfigured };
+
+/* ------------------------------------------------- pasar la demo a real --- */
+
+/** Lo que quedó armado en el modo demo de este navegador. */
+export function demoLeftovers() {
+  try {
+    const d = readDemo();
+    const n = d.exercises.length + d.sessions.length + d.groups.length + d.players.length + d.gymExercises.length;
+    return n ? { exercises: d.exercises.length, sessions: d.sessions.length, groups: d.groups.length, players: d.players.length, gym: d.gymExercises.length } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Copia lo armado en la demo a la cuenta real. Lo que el plan no admite se saltea y se avisa. */
+export async function importDemoInto(store: Store): Promise<string[]> {
+  const d = readDemo();
+  const skipped: string[] = [];
+  const ex = new Map<string, string>();
+  const gym = new Map<string, string>();
+  const groups = new Map<string, string>();
+  const players = new Map<string, string>();
+  for (const e of [...d.exercises].reverse()) {
+    const { id, ownerId: _o, createdAt: _c, updatedAt: _u, ...rest } = e;
+    ex.set(id, (await store.saveExercise(rest)).id);
+  }
+  for (const e of d.gymExercises) {
+    const { id, ownerId: _o, ...rest } = e;
+    gym.set(id, (await store.saveGymExercise(rest)).id);
+  }
+  for (const g of d.groups) {
+    try {
+      groups.set(g.id, (await store.saveGroup({ name: g.name, category: g.category, color: g.color })).id);
+    } catch {
+      skipped.push(`el grupo ${g.name}`);
+    }
+  }
+  for (const p of d.players) {
+    try {
+      const groupIds = p.groupIds.map((g) => groups.get(g)).filter((g): g is string => !!g);
+      players.set(p.id, (await store.savePlayer({ name: p.name, position: p.position, notes: p.notes, groupIds })).id);
+    } catch {
+      skipped.push(p.name);
+    }
+  }
+  for (const s of [...d.sessions].reverse()) {
+    const { id: _i, ownerId: _o, createdAt: _c, updatedAt: _u, ...rest } = s;
+    await store.saveSession({
+      ...rest,
+      items: s.items.map((it) => ({ ...it, exerciseId: ex.get(it.exerciseId) ?? it.exerciseId })),
+      gym: s.gym.map((it) => ({ ...it, exerciseId: gym.get(it.exerciseId) ?? it.exerciseId })),
+      groupIds: s.groupIds.map((g) => groups.get(g)).filter((g): g is string => !!g),
+      playerIds: s.playerIds.map((p) => players.get(p)).filter((p): p is string => !!p),
+    });
+  }
+  localStorage.removeItem(DEMO_KEY);
+  return skipped;
+}
+
+/** Descarta lo armado en la demo. */
+export function discardDemo() {
+  localStorage.removeItem(DEMO_KEY);
+}
+
+let gymLoad: Promise<unknown> | null = null;
+/** Carga una sola vez los ejercicios de gimnasio propios (para que la biblioteca los conozca). */
+export function ensureGym() {
+  gymLoad ??= getStore()
+    .listGymExercises()
+    .catch(() => {
+      gymLoad = null;
+    });
+  return gymLoad;
+}
+/** Al salir o cambiar de cuenta, se vuelven a cargar. */
+export function forgetGym() {
+  gymLoad = null;
+  registerGymExercises([]);
+}

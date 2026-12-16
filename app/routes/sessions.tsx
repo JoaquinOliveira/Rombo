@@ -3,7 +3,11 @@ import { Link } from "react-router";
 import type { Route } from "./+types/sessions";
 import { Empty, PageHeader } from "~/components/bits";
 import { SessionRow } from "~/components/SessionRow";
+import { KindBadges } from "~/components/GymBits";
+import { addDays, sessionMinutes, weekStart } from "~/lib/stats";
 import { getStore } from "~/lib/store";
+import type { Group, TrainingSession } from "~/lib/types";
+import { cx, todayLocal } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
@@ -13,10 +17,76 @@ export async function clientLoader() {
 
 type Kind = "" | "field" | "gym";
 
+const DAY_NAMES = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const dayLabel = (iso: string) => {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${d}/${m}`;
+};
+
+/** Semana de lunes a domingo, con lo planificado cada día. */
+function WeekView({ list, groups }: { list: TrainingSession[]; groups: Group[] }) {
+  const today = todayLocal();
+  const [start, setStart] = useState(weekStart(today));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const gById = new Map(groups.map((g) => [g.id, g]));
+  const undated = list.filter((s) => !s.date);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <button className="btn-icon" aria-label="Semana anterior" onClick={() => setStart(addDays(start, -7))}>
+          ←
+        </button>
+        <p className="min-w-40 text-center font-display text-lg font-bold">
+          {dayLabel(days[0]!)} al {dayLabel(days[6]!)}
+        </p>
+        <button className="btn-icon" aria-label="Semana siguiente" onClick={() => setStart(addDays(start, 7))}>
+          →
+        </button>
+        {start !== weekStart(today) && (
+          <button className="text-sm font-semibold text-rust" onClick={() => setStart(weekStart(today))}>
+            Esta semana
+          </button>
+        )}
+      </div>
+      <ol className="grid gap-2 md:grid-cols-7">
+        {days.map((d, i) => {
+          const items = list.filter((s) => s.date === d);
+          return (
+            <li key={d} className={cx("flex min-h-32 flex-col gap-2 rounded-2xl p-2", d === today ? "bg-white ring-2 ring-orange" : "bg-paper-2")}>
+              <div className="flex items-center justify-between px-1">
+                <p className="text-sm font-semibold">
+                  {DAY_NAMES[i]} <span className="text-soft">{dayLabel(d)}</span>
+                </p>
+                <Link to={`/app/sesiones/nueva?fecha=${d}`} className="grid size-7 place-items-center rounded-full text-lg font-bold text-soft hover:bg-white hover:text-ink" aria-label={`Nueva sesión el ${DAY_NAMES[i]} ${dayLabel(d)}`}>
+                  +
+                </Link>
+              </div>
+              {items.map((s) => (
+                <Link key={s.id} to={`/app/sesiones/${s.id}`} className="rounded-xl bg-white p-2 text-sm shadow-sm hover:ring-2 hover:ring-sand">
+                  <KindBadges field={s.items.length > 0} gym={s.gym.length > 0} />
+                  <p className="mt-1 font-semibold leading-tight">{s.title || "Sesión"}</p>
+                  <p className="text-xs text-soft">{sessionMinutes(s)} min</p>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {s.groupIds.map((g) => gById.get(g)).filter(Boolean).map((g) => (
+                      <span key={g!.id} className="size-2.5 rounded-full" style={{ background: g!.color }} title={g!.name} />
+                    ))}
+                  </div>
+                </Link>
+              ))}
+            </li>
+          );
+        })}
+      </ol>
+      {undated.length > 0 && <p className="text-sm text-soft">{undated.length === 1 ? "1 sesión sin fecha" : `${undated.length} sesiones sin fecha`}: están en la vista de lista.</p>}
+    </div>
+  );
+}
+
 export default function Sessions({ loaderData }: Route.ComponentProps) {
   const { sessions, groups, players } = loaderData;
   const [kind, setKind] = useState<Kind>("");
   const [group, setGroup] = useState("");
+  const [view, setView] = useState<"week" | "list">("week");
   const list = sessions.filter((s) => (kind !== "field" || s.items.length > 0) && (kind !== "gym" || s.gym.length > 0) && (!group || s.groupIds.includes(group)));
   return (
     <div>
@@ -30,6 +100,18 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
       </PageHeader>
       {sessions.length > 0 && (
         <div className="mb-6 flex flex-wrap items-center gap-2">
+          <div className="mr-2 grid grid-cols-2 rounded-xl bg-paper-2 p-1" role="tablist" aria-label="Vista">
+            {(
+              [
+                ["week", "Semana"],
+                ["list", "Lista"],
+              ] as const
+            ).map(([v, l]) => (
+              <button key={v} role="tab" aria-selected={view === v} className={cx("rounded-lg px-3 py-1.5 text-sm font-semibold", view === v ? "bg-white shadow-sm" : "text-soft")} onClick={() => setView(v)}>
+                {l}
+              </button>
+            ))}
+          </div>
           {(
             [
               ["", "Todas"],
@@ -53,7 +135,9 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
           )}
         </div>
       )}
-      {list.length ? (
+      {sessions.length > 0 && view === "week" ? (
+        <WeekView list={list} groups={groups} />
+      ) : list.length ? (
         <ul className="grid gap-3 md:grid-cols-2">
           {list.map((s) => (
             <li key={s.id}>

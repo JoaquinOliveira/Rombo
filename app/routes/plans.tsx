@@ -8,31 +8,47 @@ import { getStore } from "~/lib/store";
 import { cx } from "~/lib/util";
 
 export async function clientLoader() {
-  const players = await getStore().listPlayers();
-  return { linked: players.filter((p) => p.linkedUserId).length, total: players.length };
+  const store = getStore();
+  const [groups, players] = await Promise.all([store.listGroups(), store.listPlayers()]);
+  return { groups: groups.length, players: players.length };
+}
+
+function Usage({ label, used, cap }: { label: string; used: number; cap: number | null }) {
+  const pct = cap === null ? 0 : Math.min(100, Math.round((used / cap) * 100));
+  return (
+    <div>
+      <p className="mb-1 flex justify-between text-sm">
+        <span>{label}</span>
+        <b>
+          {used}
+          {cap === null ? " · sin tope" : ` de ${cap}`}
+        </b>
+      </p>
+      {cap !== null && (
+        <div className="h-3 overflow-hidden rounded-full bg-paper-2" role="progressbar" aria-valuenow={used} aria-valuemin={0} aria-valuemax={cap} aria-label={label}>
+          <div className={cx("h-full rounded-full", pct >= 100 ? "bg-rival" : pct >= 80 ? "bg-orange" : "bg-pitch")} style={{ width: `${pct}%` }} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Plans({ loaderData }: Route.ComponentProps) {
-  const { linked, total } = loaderData;
+  const { groups, players } = loaderData;
   const { profile, mode } = useAppData();
   const { revalidate } = useRevalidator();
   const [msg, setMsg] = useState<string | null>(null);
   const current = PLANS[profile.plan];
-  const pct = current.linked === null ? 0 : Math.min(100, Math.round((linked / current.linked) * 100));
   return (
     <div className="flex flex-col gap-8">
       <PageHeader eyebrow="Cuenta" title="Tu plan" />
-      <section className="card flex flex-col gap-3">
+      <section className="card flex flex-col gap-4">
         <p>
-          Estás en el plan <b>{current.name}</b>. Tenés <b>{linked}</b> {linked === 1 ? "jugador vinculado" : "jugadores vinculados"}
-          {current.linked !== null && ` de ${current.linked}`} y {total} cargados en total.
+          Estás en el plan <b>{current.name}</b>.
         </p>
-        {current.linked !== null && (
-          <div className="h-3 overflow-hidden rounded-full bg-paper-2" role="progressbar" aria-valuenow={linked} aria-valuemin={0} aria-valuemax={current.linked} aria-label="Jugadores vinculados">
-            <div className={cx("h-full rounded-full", pct >= 100 ? "bg-rival" : pct >= 80 ? "bg-orange" : "bg-pitch")} style={{ width: `${pct}%` }} />
-          </div>
-        )}
-        <p className="text-sm text-soft">Solo cuentan los jugadores que tienen su propia cuenta. Cargar jugadores para asignarles entrenamientos es libre en todos los planes.</p>
+        <Usage label="Equipos" used={groups} cap={current.groups} />
+        <Usage label="Jugadores" used={players} cap={current.players} />
+        <p className="text-sm text-soft">Pagás por los equipos y jugadores que manejás. Que tus jugadores abran su link y registren lo que hacen es libre en todos los planes.</p>
       </section>
       <section className="grid gap-4 md:grid-cols-3">
         {PLAN_KEYS.map((k) => {

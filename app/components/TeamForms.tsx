@@ -9,6 +9,7 @@ export const POSITIONS = ["Arquero", "Defensor", "Lateral", "Volante", "Enganche
 export function GroupForm({ initial, categories, onSave, onCancel, submit = "Guardar grupo" }: { initial?: GroupInput; categories: string[]; onSave: (g: GroupInput) => Promise<void>; onCancel?: () => void; submit?: string }) {
   const [g, setG] = useState<GroupInput>(initial ?? { name: "", category: "", color: GROUP_COLORS[0]! });
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const cats = [...new Set([...categories, ...CATEGORIES])];
   return (
     <form
@@ -17,8 +18,11 @@ export function GroupForm({ initial, categories, onSave, onCancel, submit = "Gua
         e.preventDefault();
         if (!g.name.trim()) return;
         setBusy(true);
+        setError(null);
         try {
           await onSave({ ...g, name: g.name.trim() });
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "No se pudo guardar.");
         } finally {
           setBusy(false);
         }
@@ -47,6 +51,11 @@ export function GroupForm({ initial, categories, onSave, onCancel, submit = "Gua
           ))}
         </div>
       </div>
+      {error && (
+        <p className="text-sm font-medium text-rival" role="alert">
+          {error}
+        </p>
+      )}
       <div className="flex gap-2">
         <button className="btn-primary" disabled={busy || !g.name.trim()}>
           {busy ? "Guardando…" : submit}
@@ -64,6 +73,7 @@ export function GroupForm({ initial, categories, onSave, onCancel, submit = "Gua
 export function PlayerForm({ initial, groups, onSave, onCancel, submit = "Guardar jugador" }: { initial?: PlayerInput; groups: Group[]; onSave: (p: PlayerInput) => Promise<void>; onCancel?: () => void; submit?: string }) {
   const [p, setP] = useState<PlayerInput>(initial ?? { name: "", position: "", notes: "", groupIds: [] });
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   return (
     <form
       className="flex flex-col gap-3"
@@ -71,8 +81,11 @@ export function PlayerForm({ initial, groups, onSave, onCancel, submit = "Guarda
         e.preventDefault();
         if (!p.name.trim()) return;
         setBusy(true);
+        setError(null);
         try {
           await onSave({ ...p, name: p.name.trim() });
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "No se pudo guardar.");
         } finally {
           setBusy(false);
         }
@@ -116,6 +129,11 @@ export function PlayerForm({ initial, groups, onSave, onCancel, submit = "Guarda
         <span className="label">Notas</span>
         <input className="field" id="player-notes" value={p.notes} onChange={(e) => setP({ ...p, notes: e.target.value })} placeholder="Ej.: vuelve de lesión en isquios" />
       </label>
+      {error && (
+        <p className="text-sm font-medium text-rival" role="alert">
+          {error}
+        </p>
+      )}
       <div className="flex gap-2">
         <button className="btn-primary" disabled={busy || !p.name.trim()}>
           {busy ? "Guardando…" : submit}

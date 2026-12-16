@@ -7,9 +7,9 @@ import { BodyMap } from "~/components/BodyMap";
 import { GymTag } from "~/components/GymBits";
 import { BASE_EXERCISES } from "~/lib/base-exercises";
 import { CATEGORIES, PHASE_KEYS, PHASES } from "~/lib/catalog";
-import { GYM_CATEGORIES, GYM_CATEGORY_KEYS, GYM_EXERCISES, GYM_TEMPLATES, gymById, KEY_ZONES, routineMinutes, SEASON_PERIODS, ZONE_KEYS, ZONES } from "~/lib/gym";
+import { GYM_CATEGORIES, GYM_CATEGORY_KEYS, allGymExercises, GYM_TEMPLATES, gymById, KEY_ZONES, routineMinutes, SEASON_PERIODS, ZONE_KEYS, ZONES } from "~/lib/gym";
 import { sessionText } from "~/lib/session-text";
-import { getStore, type SessionInput } from "~/lib/store";
+import { ensureGym, getStore, type SessionInput } from "~/lib/store";
 import type { Exercise, GymCategory, GymExercise, Phase, RoutineItem, SessionItem, Zone } from "~/lib/types";
 import { cx, norm, todayLocal, uid } from "~/lib/util";
 
@@ -17,7 +17,7 @@ type Part = "field" | "gym";
 
 export async function clientLoader({ params, request }: ClientLoaderFunctionArgs) {
   const store = getStore();
-  const [mine, groups, players] = await Promise.all([store.listMyExercises(), store.listGroups(), store.listPlayers()]);
+  const [mine, groups, players] = await Promise.all([store.listMyExercises(), store.listGroups(), store.listPlayers(), ensureGym()]);
   const exercises = [...mine, ...BASE_EXERCISES];
   if (params.id) {
     const s = await store.getSession(params.id);
@@ -38,7 +38,7 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
     title: tpl?.name ?? "",
     category: "",
     goal: "",
-    date: todayLocal(),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(sp.get("fecha") ?? "") ? sp.get("fecha") : todayLocal(),
     items: fieldFirst ? [{ uid: uid(), exerciseId: fieldFirst.id, minutes: fieldFirst.minutes }] : [],
     gym: tpl ? tpl.items.map((i) => ({ uid: uid(), ...i })) : gymFirst ? [routineItem(gymFirst)] : [],
     period: tpl?.period ?? "",
@@ -103,7 +103,7 @@ export default function SessionEdit() {
   const activeTab: Part = parts[tab] ? tab : parts.field ? "field" : "gym";
   const n = norm(q);
   const fieldOptions = exercises.filter((e) => (!phase || e.phase === phase) && (!n || norm(e.title).includes(n)));
-  const gymOptions = GYM_EXERCISES.filter((e) => (!gcat || e.category === gcat) && (!n || norm(`${e.title} ${e.zones.map((z) => ZONES[z]).join(" ")}`).includes(n)));
+  const gymOptions = allGymExercises().filter((e) => (!gcat || e.category === gcat) && (!n || norm(`${e.title} ${e.zones.map((z) => ZONES[z]).join(" ")}`).includes(n)));
 
   const counts = useMemo(() => {
     const c: Partial<Record<Zone, number>> = {};
@@ -111,6 +111,8 @@ export default function SessionEdit() {
     return c;
   }, [s.gym]);
   const missing = KEY_ZONES.filter((z) => !counts[z]);
+  // Gimnasio con cargas para chicos: avisar.
+  const youth = parts.gym && s.gym.length > 0 && groups.some((g) => s.groupIds.includes(g.id) && /sub-?\s?(6|8|10|12|14)\b|infantil|escuelita|baby/i.test(`${g.category} ${g.name}`));
 
   const flash = (m: string) => {
     setMsg(m);
@@ -168,6 +170,11 @@ export default function SessionEdit() {
           <h1 className="text-4xl font-bold md:text-5xl">{s.title || "Sesión del día"}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          {editing && s.id && (
+            <Link to={`/app/sesiones/${s.id}/asistencia`} className="btn-primary">
+              Tomar asistencia
+            </Link>
+          )}
           <button className="btn-ghost" onClick={copy} disabled={empty}>
             Copiar para WhatsApp
           </button>
@@ -321,6 +328,11 @@ export default function SessionEdit() {
             <div>
               <span className="label">Para quién</span>
               <AssignPicker groups={groups} players={players} groupIds={s.groupIds} playerIds={s.playerIds} onChange={(v) => setS((x) => ({ ...x, ...v }))} />
+              {youth && (
+                <p className="mt-2 rounded-lg bg-gold/30 p-2 text-sm" role="note">
+                  Ojo: asignás gimnasio a un grupo de chicos. Antes de los 15 priorizá técnica, peso corporal y juego, sin cargas máximas, y con supervisión.
+                </p>
+              )}
             </div>
           </div>
 

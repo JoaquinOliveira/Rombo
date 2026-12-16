@@ -4,16 +4,19 @@ import { useAppData } from "./app-layout";
 import { Empty } from "~/components/bits";
 import { SessionRow } from "~/components/SessionRow";
 import { getStore } from "~/lib/store";
+import { todayLocal } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
-  const [exercises, sessions, groups, players] = await Promise.all([store.listMyExercises(), store.listSessions(), store.listGroups(), store.listPlayers()]);
-  return { exerciseCount: exercises.length, sessions, groups, players };
+  const [exercises, sessions, groups, players, logs, notices] = await Promise.all([store.listMyExercises(), store.listSessions(), store.listGroups(), store.listPlayers(), store.listLogs(), store.listNotices()]);
+  const today = todayLocal();
+  const taken = new Set(logs.filter((l) => l.date === today || l.source === "coach").map((l) => l.sessionId));
+  return { exerciseCount: exercises.length, sessions, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken] };
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
   const { profile } = useAppData();
-  const { exerciseCount, sessions, groups, players } = loaderData;
+  const { exerciseCount, sessions, groups, players, notices, todays, taken } = loaderData;
   const first = profile.fullName.split(" ")[0];
   const stats = [
     { v: exerciseCount, l: "ejercicios propios" },
@@ -35,6 +38,24 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           </Link>
         </div>
       </section>
+
+      {todays.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-2xl font-bold">Hoy</h2>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {todays.map((s) => (
+              <li key={s.id} className="flex flex-col gap-2">
+                <SessionRow s={s} groups={groups} players={players} />
+                {(s.groupIds.length > 0 || s.playerIds.length > 0) && (
+                  <Link to={`/app/sesiones/${s.id}/asistencia`} className={taken.includes(s.id) ? "btn-ghost" : "btn-primary"}>
+                    {taken.includes(s.id) ? "Revisar asistencia" : "Tomar asistencia"}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="grid grid-cols-3 gap-3">
         {stats.map((s) => (
@@ -70,12 +91,30 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         )}
       </section>
 
+      <section className="card flex flex-col gap-3">
+        <div className="flex items-end justify-between">
+          <h2 className="text-2xl font-bold">Avisos</h2>
+          <Link to="/app/avisos" className="text-sm font-semibold text-rust">
+            {notices.length ? "Ver todos" : "Mandar uno"}
+          </Link>
+        </div>
+        {notices.length ? (
+          notices.map((n) => (
+            <p key={n.id} className="rounded-xl border-l-4 border-orange bg-paper p-3">
+              {n.body}
+            </p>
+          ))
+        ) : (
+          <p className="text-soft">“Se suspende por lluvia”, “cambia el horario”: publicalo una vez y les aparece a todos en su link.</p>
+        )}
+      </section>
+
       <section className="grid gap-3 md:grid-cols-2">
         <Link to="/app/gimnasio" className="card flex items-center justify-between gap-4 bg-ink text-paper hover:ring-2 hover:ring-orange">
           <div>
             <p className="eyebrow text-orange">Gimnasio</p>
             <p className="mt-1 font-display text-xl font-bold">Fuerza, potencia y prevención</p>
-            <p className="text-sm text-paper/70">21 ejercicios y 3 plantillas listas para usar.</p>
+            <p className="text-sm text-paper/70">21 ejercicios, 3 plantillas y los tuyos propios.</p>
           </div>
           <span className="text-2xl" aria-hidden="true">→</span>
         </Link>
