@@ -23,6 +23,10 @@
 }
 
 @layer base {
+  /* Todo lo que se toca muestra la manito (Tailwind 4 la saca de los botones). */
+  a[href], button:not(:disabled), [role="button"], [role="tab"], select, summary, label[for], input[type="checkbox"], input[type="radio"], input[type="file"] {
+    cursor: pointer;
+  }
   html,
   body {
     @apply bg-paper text-ink font-sans antialiased;

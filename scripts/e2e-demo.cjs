@@ -128,10 +128,12 @@ const ok = (cond, msg) => {
   await p.click("text=Publicar aviso");
   ok(await seen("text=Publicado: ya aparece"), "publica el aviso");
 
-  // Semana.
-  await p.goto(U + "/app/sesiones");
-  ok(await seen("ol li.ring-orange >> text=Fuerza martes"), "la sesión de hoy aparece en la semana");
-  await shot("semana");
+  // Calendario: hoy está elegido y muestra la sesión.
+  await p.goto(U + "/app/calendario");
+  ok(await seen("section[aria-label] >> text=Fuerza martes"), "la sesión de hoy aparece en el calendario");
+  await shot("calendario");
+  await p.goto(U + "/app/calendario?vista=semana");
+  ok(await seen("text=Fuerza martes"), "y en la vista semana");
 
   // Link personal de Juan, sin cuenta.
   const link = `${U}/p/${juan.accessToken}`;

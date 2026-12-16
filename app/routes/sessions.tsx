@@ -123,7 +123,7 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
   const { sessions, groups, players } = loaderData;
   const [kind, setKind] = useState<Kind>("");
   const [group, setGroup] = useState("");
-  const [view, setView] = useState<"week" | "list">("week");
+  const [view, setView] = useState<"week" | "list">("list");
   const isMatch = (s: TrainingSession) => s.kind === "match";
   const list = sessions.filter(
     (s) =>

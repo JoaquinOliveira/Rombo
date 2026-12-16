@@ -33,7 +33,7 @@ export default function Exercises({ loaderData }: Route.ComponentProps) {
   return (
     <div>
       <Fab actions={[{ to: "/app/ejercicios/nuevo", label: "Crear ejercicio" }]} />
-      <PageHeader eyebrow="Tus ejercicios" title="Biblioteca" fab>
+      <PageHeader title="Biblioteca" fab>
         <Link viewTransition to="/app/ejercicios/nuevo" className="btn-accent">
           + Crear ejercicio
         </Link>

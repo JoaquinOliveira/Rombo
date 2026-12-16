@@ -31,13 +31,13 @@ export function KindBadges({ field, gym }: { field: boolean; gym: boolean }) {
 
 /** Pestañas para pasar de la biblioteca de cancha a la de gimnasio. */
 export function LibraryTabs({ active }: { active: "field" | "gym" }) {
-  const cls = (on: boolean) => `rounded-lg px-4 py-2 font-semibold ${on ? "bg-white shadow-sm" : "text-soft hover:text-ink"}`;
+  const cls = (on: boolean) => `tap rounded-lg px-4 py-2 text-center font-semibold ${on ? "bg-white shadow-sm" : "text-soft hover:text-ink"}`;
   return (
-    <nav className="mb-6 inline-flex rounded-xl bg-paper-2 p-1" aria-label="Bibliotecas">
-      <Link viewTransition to="/app/ejercicios" className={cls(active === "field")} aria-current={active === "field" ? "page" : undefined}>
+    <nav className="mb-6 grid grid-cols-2 rounded-xl bg-paper-2 p-1 sm:inline-grid sm:min-w-72" aria-label="Bibliotecas">
+      <Link viewTransition replace data-nav="tab" to="/app/ejercicios" className={cls(active === "field")} aria-current={active === "field" ? "page" : undefined}>
         Cancha
       </Link>
-      <Link viewTransition to="/app/gimnasio" className={cls(active === "gym")} aria-current={active === "gym" ? "page" : undefined}>
+      <Link viewTransition replace data-nav="tab" to="/app/gimnasio" className={cls(active === "gym")} aria-current={active === "gym" ? "page" : undefined}>
         Gimnasio
       </Link>
     </nav>

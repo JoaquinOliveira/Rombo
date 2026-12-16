@@ -19,7 +19,7 @@ export default function Gym() {
   return (
     <div>
       <Fab label="Nuevo" actions={[{ to: "/app/sesiones/nueva?tipo=gimnasio", label: "Rutina de gimnasio", hint: "Para un grupo o un jugador" }, { to: "/app/gimnasio/nuevo", label: "Ejercicio propio", hint: "Para sumar a tu biblioteca de gimnasio" }]} />
-      <PageHeader eyebrow="Tus ejercicios" title="Biblioteca" fab>
+      <PageHeader title="Biblioteca" fab>
         <Link viewTransition to="/app/gimnasio/nuevo" className="btn-ghost">
           + Ejercicio propio
         </Link>

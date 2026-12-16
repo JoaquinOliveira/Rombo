@@ -34,14 +34,12 @@ export function useOwnerName() {
   };
 }
 
-const NAV = [
-  { to: "/app", label: "Inicio", end: true, icon: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" },
-  { to: "/app/ejercicios", label: "Biblioteca", end: false, icon: "M12 2l10 10-10 10L2 12z", also: "/app/gimnasio" },
-  { to: "/app/sesiones", label: "Sesiones", end: false, icon: "M5 4h14v17H5zM8 9h8M8 13h8M8 17h5" },
-  { to: "/app/estadisticas", label: "Estadísticas", end: false, icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
-  { to: "/app/avisos", label: "Avisos", end: false, icon: "M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 010 6M19 6a8 8 0 010 12" },
-  { to: "/app/grupos", label: "Grupos", end: false, icon: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 6.5M18 14.8c2.4.6 4 2.4 4 5.2" },
-  { to: "/app/perfil", label: "Perfil", end: false, icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6" },
+const NAV: { to: string; label: string; end: boolean; icon: string; also?: string[] }[] = [
+  { to: "/app", label: "Hoy", end: true, icon: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 100 8 4 4 0 000-8z" },
+  { to: "/app/calendario", label: "Calendario", end: false, icon: "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M8 14h2M14 14h2M8 17h2", also: ["/app/sesiones", "/app/partidos"] },
+  { to: "/app/grupos", label: "Plantel", end: false, icon: "M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 6.5M18 14.8c2.4.6 4 2.4 4 5.2", also: ["/app/jugadores"] },
+  { to: "/app/ejercicios", label: "Biblioteca", end: false, icon: "M12 2l10 10-10 10L2 12z", also: ["/app/gimnasio"] },
+  { to: "/app/mas", label: "Más", end: false, icon: "M3.5 12a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0zM10.5 12a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0zM17.5 12a1.5 1.5 0 103 0 1.5 1.5 0 10-3 0z", also: ["/app/perfil", "/app/avisos", "/app/estadisticas", "/app/tests"] },
 ];
 
 function Icon({ d }: { d: string }) {
@@ -158,7 +156,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { profile, mode, club } = loaderData;
   const branded = !!club && (!!club.logo || !!club.color);
   const { pathname } = useLocation();
-  const active = (n: (typeof NAV)[number], isActive: boolean) => isActive || (!!n.also && pathname.startsWith(n.also));
+  const active = (n: (typeof NAV)[number], isActive: boolean) => isActive || !!n.also?.some((a) => pathname.startsWith(a));
   useAppGestures();
   const navigate = useNavigate();
   const exitDemo = async () => {
@@ -183,7 +181,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
             {branded ? <ClubMark name={club!.name} logo={club!.logo} /> : <Wordmark />}
           </NavLink>
           <nav className="ml-4 hidden gap-1 md:flex" aria-label="Principal">
-            {NAV.filter((n) => n.to !== "/app/perfil").map((n) => (
+            {NAV.map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("rounded-lg px-3 py-2 font-medium", active(n, isActive) ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
                 {n.label}
               </NavLink>
@@ -208,14 +206,14 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
         </Link>
       </footer>
       <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden" aria-label="Principal">
-        {NAV.filter((n) => n.to !== "/app/perfil" && n.to !== "/app/avisos").map((n) => (
+        {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("tap group flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", active(n, isActive) ? "text-ink" : "text-mute")}>
             {({ isActive }) => (
               <>
                 <span className={cx("grid h-8 w-14 place-items-center rounded-full transition-colors", active(n, isActive) && "bg-orange/20")}>
                   <Icon d={n.icon} />
                 </span>
-                {n.to === "/app/estadisticas" ? "Datos" : n.label}
+                {n.label}
               </>
             )}
           </NavLink>
