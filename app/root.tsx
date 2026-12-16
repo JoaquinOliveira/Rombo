@@ -78,7 +78,7 @@ export default function App() {
   );
 }
 
-const entryOf = (html: string) => html.match(/assets\/entry\.client-[\w-]+\.js/)?.[0] ?? null;
+const entryOf = (html: string) => html.match(/assets\/manifest-[\w-]+\.js/)?.[0] ?? null;
 
 /**
  * La app instalada en el celular queda abierta días sin recargar. Cada vez que
