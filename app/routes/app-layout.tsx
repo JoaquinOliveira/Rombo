@@ -3,11 +3,10 @@ import { Link, NavLink, Outlet, redirect, useLocation, useNavigate, useRevalidat
 import type { Route } from "./+types/app-layout";
 import { Avatar } from "~/components/bits";
 import { ClubMark, Wordmark } from "~/components/Logo";
-import { brandVars } from "~/lib/brand";
 import { ensureGym, flushOutbox, getStore, pendingUploads, type Club } from "~/lib/store";
 import type { AppUser, Profile } from "~/lib/types";
 import { getScope, setScope, type Scope } from "~/lib/scope";
-import { cx } from "~/lib/util";
+import { cx, initials } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
@@ -84,27 +83,41 @@ function ConnectionBar() {
 }
 
 /** En un club: ver lo mío (por defecto) o todo el club, por ejemplo para cubrir la sesión de otro entrenador. */
-function ScopeToggle({ club }: { club: string }) {
+function ScopeToggle({ club, me }: { club: string; me: string }) {
   const { revalidate } = useRevalidator();
   const [scope, set] = useState<Scope>(getScope);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(""), 2600);
+    return () => clearTimeout(t);
+  }, [note]);
   const pick = (s: Scope) => {
+    if (s === scope) return;
     setScope(s);
     set(s);
+    setNote(s === "mine" ? "Ves solo tus grupos, jugadores y sesiones" : `Ves todo ${club}: los grupos y sesiones de todos los entrenadores`);
     void revalidate();
   };
+  const opts = [
+    ["mine", initials(me), "Solo lo mío"],
+    ["club", "Club", `Todo ${club}`],
+  ] as const;
   return (
-    <div className="ml-auto flex flex-none rounded-full bg-paper-2 p-0.5 text-sm font-semibold" role="group" aria-label={`Qué ver de ${club}`}>
-      {(
-        [
-          ["mine", "Míos"],
-          ["club", "Club"],
-        ] as const
-      ).map(([k, l]) => (
-        <button key={k} aria-pressed={scope === k} title={k === "club" ? `Todo ${club}` : "Mis jugadores y sesiones"} onClick={() => pick(k)} className={cx("rounded-full px-2.5 py-1.5 sm:px-3", scope === k ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
-          {l}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="ml-auto flex flex-none items-center rounded-full bg-paper-2 p-0.5 text-sm font-semibold" role="group" aria-label={`Qué ver de ${club}`}>
+        {opts.map(([k, l, t]) => (
+          <button key={k} type="button" aria-pressed={scope === k} aria-label={t} title={t} onClick={() => pick(k)} className={cx("rounded-full px-2.5 py-1.5 sm:px-3", scope === k ? "bg-ink text-paper" : "text-soft hover:text-ink", k === "mine" && "min-w-9 font-mono tracking-tight")}>
+            {l}
+          </button>
+        ))}
+      </div>
+      {note && (
+        <p role="status" className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.5rem)] z-50 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-center text-sm font-medium text-paper shadow-lg">
+          {note}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -164,7 +177,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
     navigate("/entrar");
   };
   return (
-    <div className="min-h-dvh pb-36 md:pb-0 print:pb-0" style={brandVars(club?.color) as React.CSSProperties}>
+    <div className="min-h-dvh pb-36 md:pb-0 print:pb-0">
       {mode === "demo" && (
         <div className="flex items-center justify-center gap-3 bg-gold px-4 py-1.5 text-sm font-medium text-ink print:hidden">
           <span>Modo demo: se guarda solo en este navegador.</span>
@@ -187,8 +200,8 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
               </NavLink>
             ))}
           </nav>
-          {loaderData.club && <ScopeToggle club={loaderData.club.name} />}
-          <NavLink viewTransition to="/app/perfil" className={cx("flex flex-none items-center gap-3 rounded-full p-1 hover:bg-white lg:pr-3", !loaderData.club && "ml-auto")} aria-label="Mi perfil">
+          {loaderData.club && <ScopeToggle club={loaderData.club.name} me={loaderData.profile.fullName} />}
+          <NavLink viewTransition to="/app/perfil" className={cx("flex flex-none items-center gap-3 rounded-full p-1 hover:bg-white lg:pr-3", loaderData.club ? "max-md:hidden" : "ml-auto")} aria-label="Mi perfil">
             <Avatar profile={profile} size="size-9 text-sm" />
             <span className="hidden text-sm font-semibold lg:inline">{profile.fullName}</span>
           </NavLink>

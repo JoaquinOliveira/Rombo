@@ -30,10 +30,10 @@ export function brandVars(color: string | null | undefined): Record<string, stri
   let dark = base;
   for (let t = 0; contrast(dark, PAPER) < 4.5 && t <= 1; t += 0.05) dark = mix(base, INK, t);
   // Strong colors (dark blue, green, red) are used as-is with white text.
-  if (contrast(base, WHITE) >= 4.5) return { "--color-orange": rgbToHex(base), "--color-rust": rgbToHex(dark), "--color-on-accent": "#ffffff", "--color-accent-light": rgbToHex(light) };
+  if (contrast(base, WHITE) >= 4.5) return { "--brand-accent": rgbToHex(base), "--brand-dark": rgbToHex(dark), "--color-on-accent": "#ffffff", "--brand-light": rgbToHex(light) };
   let accent = base;
   for (let t = 0; contrast(accent, INK) < 4.5 && t <= 1; t += 0.05) accent = mix(base, [255, 255, 255], t);
-  return { "--color-orange": rgbToHex(accent), "--color-rust": rgbToHex(dark), "--color-accent-light": rgbToHex(light) };
+  return { "--brand-accent": rgbToHex(accent), "--brand-dark": rgbToHex(dark), "--brand-light": rgbToHex(light) };
 }
 
 /** Achica una imagen a un cuadrado de hasta 256 px y la devuelve como data URL liviana. */

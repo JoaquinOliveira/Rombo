@@ -5,21 +5,97 @@
   --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-ink: #121a2b;
-  --color-ink-2: #1b2438;
-  --color-ink-3: #2b3448;
-  --color-paper: #f5f3ec;
-  --color-paper-2: #ebe7dc;
-  --color-sand: #dcd5c4;
-  --color-soft: #4a5263;
-  --color-mute: #8e97aa;
+  --color-ink: #111827;
+  --color-ink-2: #1c2536;
+  --color-ink-3: #2c3547;
+  --color-paper: #f6f5f1;
+  --color-paper-2: #ecebe5;
+  --color-sand: #e1ded5;
+  --color-soft: #4f5868;
+  --color-mute: #8a92a2;
   --color-orange: #ff5a1f;
-  --color-rust: #b83a0c;
-  --color-pitch: #1f6b45;
-  --color-pitch-2: #237a4f;
+  --color-rust: #c2410c;
+  --color-pitch: #17804f;
+  --color-pitch-2: #1c8f59;
   --color-team: #2f6fdb;
   --color-rival: #e0322b;
-  --color-gold: #ffd23f;
+  --color-gold: #ffc83d;
+}
+
+/* Color del club: solo en el link de los jugadores. En oscuro, el texto de acento va claro. */
+[data-brand] {
+  --color-orange: var(--brand-accent, #ff5a1f);
+  --color-rust: var(--brand-dark, #c2410c);
+  --color-accent-light: var(--brand-light, #ff5a1f);
+}
+:root[data-theme="dark"] [data-brand] {
+  --color-rust: var(--brand-light, #ff8f5e);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-brand] {
+    --color-rust: var(--brand-light, #ff8f5e);
+  }
+}
+
+/* Opción elegida de un selector segmentado (Mes | Semana, Cancha | Gimnasio). */
+.seg-on {
+  background: var(--color-white);
+}
+
+/* ---- Modo oscuro: automático según el teléfono, o elegido en Más ---- */
+:root {
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-white: #161d2b;
+    --color-ink: #eef1f6;
+    --color-ink-2: #dfe4ec;
+    --color-ink-3: #c9cfdb;
+    --color-paper: #0d121c;
+    --color-paper-2: #1d2535;
+    --color-sand: #2a3345;
+    --color-soft: #a9b1c0;
+    --color-mute: #788193;
+    --color-orange: #ff6a33;
+    --color-rust: #ff8f5e;
+    --color-pitch: #2fae6f;
+    --color-pitch-2: #36bd79;
+    --color-team: #5b8cff;
+  }
+  :root:not([data-theme="light"]) {
+    .seg-on {
+      background: #3a4560;
+    }
+    /* El grupo de color casi negro no se pierde sobre el fondo oscuro. */
+    [style*="rgb(18, 26, 43)"] {
+      box-shadow: inset 0 0 0 1.5px #4a5670;
+    }
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-white: #161d2b;
+  --color-ink: #eef1f6;
+  --color-ink-2: #dfe4ec;
+  --color-ink-3: #c9cfdb;
+  --color-paper: #0d121c;
+  --color-paper-2: #1d2535;
+  --color-sand: #2a3345;
+  --color-soft: #a9b1c0;
+  --color-mute: #788193;
+  --color-orange: #ff6a33;
+  --color-rust: #ff8f5e;
+  --color-pitch: #2fae6f;
+  --color-pitch-2: #36bd79;
+  --color-team: #5b8cff;
+  .seg-on {
+    background: #3a4560;
+  }
+  [style*="rgb(18, 26, 43)"] {
+    box-shadow: inset 0 0 0 1.5px #4a5670;
+  }
 }
 
 @layer base {
@@ -67,7 +143,7 @@
   @apply mb-1 block text-sm font-medium text-soft;
 }
 @utility card {
-  @apply rounded-2xl bg-white p-5 shadow-[0_1px_0_rgba(18,26,43,.06),0_8px_24px_rgba(18,26,43,.06)];
+  @apply rounded-2xl bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,.05),0_6px_20px_rgba(17,24,39,.05)] ring-1 ring-sand/60;
 }
 @utility eyebrow {
   @apply font-mono text-xs font-bold uppercase tracking-[.08em] text-rust;

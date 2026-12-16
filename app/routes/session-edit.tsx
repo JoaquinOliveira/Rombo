@@ -228,7 +228,7 @@ export default function SessionEdit() {
           {parts.field && parts.gym && (
             <div className="mb-3 grid grid-cols-2 rounded-xl bg-paper-2 p-1" role="tablist" aria-label="Biblioteca">
               {(["field", "gym"] as Part[]).map((p) => (
-                <button key={p} role="tab" aria-selected={activeTab === p} className={cx("rounded-lg py-2 font-semibold", activeTab === p ? "bg-white shadow-sm" : "text-soft")} onClick={() => setTab(p)}>
+                <button key={p} role="tab" aria-selected={activeTab === p} className={cx("rounded-lg py-2 font-semibold", activeTab === p ? "seg-on shadow-sm" : "text-soft")} onClick={() => setTab(p)}>
                   {p === "field" ? "Cancha" : "Gimnasio"}
                 </button>
               ))}

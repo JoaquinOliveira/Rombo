@@ -194,7 +194,7 @@ export function ClubCard({ club, me, mode, suggested }: { club: Club | null; me:
 
 const PRESETS = ["#FF5A1F", "#2F6FDB", "#1F6B45", "#E0322B", "#7B3FE4", "#FFD23F", "#121A2B"];
 
-/** Nombre, color y escudo del club: la app y el link de los jugadores se ven con eso. */
+/** Nombre, color y escudo del club: el escudo se ve en la app; el color, en el link de los jugadores. */
 function BrandForm({ club, busy, onSave, onCancel }: { club: Club; busy: boolean; onSave: (c: { name: string; color: string; logo: string }) => void; onCancel: () => void }) {
   const [name, setName] = useState(club.name);
   const [color, setColor] = useState(club.color);
@@ -213,7 +213,7 @@ function BrandForm({ club, busy, onSave, onCancel }: { club: Club; busy: boolean
         <input className="field" id="club-rename" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
       </label>
       <div>
-        <p className="label">Color del club</p>
+        <p className="label">Color del club <span className="font-normal text-mute">· se ve en el link de tus jugadores</span></p>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="chip" aria-pressed={!color} onClick={() => setColor("")}>
             El de Rombo

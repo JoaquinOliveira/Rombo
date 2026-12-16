@@ -246,7 +246,7 @@ export function AthleteHome({
             className={cx(
               "mt-4 rounded-xl p-3 text-sm font-medium",
               player.status === "injured"
-                ? "bg-rival text-white"
+                ? "bg-rival text-[#fff]"
                 : "bg-gold text-ink",
             )}
           >

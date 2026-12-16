@@ -123,7 +123,7 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
               ["week", "Semana"],
             ] as const
           ).map(([v, l]) => (
-            <button key={v} type="button" role="tab" aria-selected={view === v} className={cx("tap rounded-lg px-4 py-1.5 text-sm font-semibold", view === v ? "bg-white shadow-sm" : "text-soft")} onClick={() => set({ vista: v === "week" ? "semana" : null })}>
+            <button key={v} type="button" role="tab" aria-selected={view === v} className={cx("tap rounded-lg px-4 py-1.5 text-sm font-semibold", view === v ? "seg-on shadow-sm" : "text-soft")} onClick={() => set({ vista: v === "week" ? "semana" : null })}>
               {l}
             </button>
           ))}

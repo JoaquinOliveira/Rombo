@@ -62,7 +62,7 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
               return (
                 <li key={g.id}>
                   <Link viewTransition to={`/app/grupos/${g.id}`} className="card flex items-center gap-4 hover:ring-2 hover:ring-sand">
-                    <span className="grid size-12 flex-none place-items-center rounded-2xl font-display text-lg font-bold text-white" style={{ background: g.color }}>
+                    <span className="grid size-12 flex-none place-items-center rounded-2xl font-display text-lg font-bold text-[#fff]" style={{ background: g.color }}>
                       {initials(g.name)}
                     </span>
                     <span className="min-w-0">
@@ -133,7 +133,7 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
                   </span>
                   <span className="hidden flex-wrap justify-end gap-1.5 sm:flex">
                     {p.groupIds.map((id) => gById.get(id)).filter((g) => g !== undefined).map((g) => (
-                      <span key={g.id} className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white" style={{ background: g.color }}>
+                      <span key={g.id} className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-[#fff]" style={{ background: g.color }}>
                         {g.name}
                       </span>
                     ))}

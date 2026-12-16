@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAppData } from "./app-layout";
 import { Avatar } from "~/components/bits";
@@ -75,6 +76,8 @@ export default function More() {
         </section>
       ))}
 
+      <ThemePicker />
+
       <section className="flex flex-col items-start gap-3">
         <button
           type="button"
@@ -101,5 +104,45 @@ function Chevron() {
     <svg viewBox="0 0 24 24" className="size-5 flex-none text-mute" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M9 5l7 7-7 7" />
     </svg>
+  );
+}
+
+type Theme = "auto" | "light" | "dark";
+
+/** Claro, oscuro o como esté el teléfono. Se guarda en este dispositivo. */
+function ThemePicker() {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const t = typeof localStorage !== "undefined" ? localStorage.getItem("rombo.theme") : null;
+    return t === "light" || t === "dark" ? t : "auto";
+  });
+  const pick = (t: Theme) => {
+    setTheme(t);
+    const root = document.documentElement;
+    if (t === "auto") {
+      localStorage.removeItem("rombo.theme");
+      delete root.dataset.theme;
+    } else {
+      localStorage.setItem("rombo.theme", t);
+      root.dataset.theme = t;
+    }
+  };
+  return (
+    <section>
+      <h2 className="eyebrow mb-2">Apariencia</h2>
+      <div className="grid grid-cols-3 rounded-xl bg-paper-2 p-1" role="radiogroup" aria-label="Apariencia">
+        {(
+          [
+            ["auto", "Automático"],
+            ["light", "Claro"],
+            ["dark", "Oscuro"],
+          ] as const
+        ).map(([k, l]) => (
+          <button key={k} type="button" role="radio" aria-checked={theme === k} onClick={() => pick(k)} className={`tap rounded-lg px-3 py-2 text-sm font-semibold ${theme === k ? "seg-on shadow-sm" : "text-soft"}`}>
+            {l}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-sm text-soft">Automático sigue el modo de tu teléfono.</p>
+    </section>
   );
 }

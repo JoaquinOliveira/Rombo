@@ -159,7 +159,7 @@ export default function Sessions({ loaderData }: Route.ComponentProps) {
                 ["list", "Lista"],
               ] as const
             ).map(([v, l]) => (
-              <button key={v} role="tab" aria-selected={view === v} className={cx("rounded-lg px-3 py-1.5 text-sm font-semibold", view === v ? "bg-white shadow-sm" : "text-soft")} onClick={() => setView(v)}>
+              <button key={v} role="tab" aria-selected={view === v} className={cx("rounded-lg px-3 py-1.5 text-sm font-semibold", view === v ? "seg-on shadow-sm" : "text-soft")} onClick={() => setView(v)}>
                 {l}
               </button>
             ))}

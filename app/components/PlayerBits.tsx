@@ -9,7 +9,7 @@ export const STATUS_LABEL: Record<PlayerStatus, string> = { ok: "Disponible", in
 export function StatusBadge({ status, className }: { status: PlayerStatus; className?: string }) {
   if (status === "ok") return null;
   return (
-    <span className={cx("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", status === "injured" ? "bg-rival text-white" : "bg-gold text-ink", className)}>
+    <span className={cx("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", status === "injured" ? "bg-rival text-[#fff]" : "bg-gold text-ink", className)}>
       {STATUS_LABEL[status]}
     </span>
   );

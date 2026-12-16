@@ -25,9 +25,9 @@ export function WeekBars({ weeks, label = "Carga semanal" }: { weeks: WeekLoad[]
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H + 18}`} className="block h-auto w-full" role="img" aria-label={`${label}: ${weeks.map((x) => `${fmtWeek(x.week)} ${x.load}`).join(", ")}`} onMouseLeave={() => setHover(null)}>
         {[0.5, 1].map((f) => (
-          <line key={f} x1={0} x2={W} y1={H - H * f * 0.92} y2={H - H * f * 0.92} stroke="#EBE7DC" strokeWidth={1} />
+          <line key={f} x1={0} x2={W} y1={H - H * f * 0.92} y2={H - H * f * 0.92} stroke="var(--color-paper-2)" strokeWidth={1} />
         ))}
-        <line x1={0} x2={W} y1={H} y2={H} stroke="#DCD5C4" strokeWidth={1} />
+        <line x1={0} x2={W} y1={H} y2={H} stroke="var(--color-sand)" strokeWidth={1} />
         {weeks.map((wk, i) => {
           const h = wk.load ? Math.max(4, (wk.load / max) * H * 0.92) : 0;
           const x = i * (bw + gap);
@@ -35,8 +35,8 @@ export function WeekBars({ weeks, label = "Carga semanal" }: { weeks: WeekLoad[]
           return (
             <g key={wk.week} onMouseEnter={() => setHover(i)} onClick={() => setHover(i)}>
               <rect x={x - gap / 2} y={0} width={bw + gap} height={H + 18} fill="transparent" />
-              {h > 0 && <path d={`M${x},${H} v${-(h - 4)} q0,-4 4,-4 h${bw - 8} q4,0 4,4 v${h - 4} z`} fill={i === weeks.length - 1 ? "#FF5A1F" : "#121A2B"} opacity={on ? 1 : 0.55} />}
-              <text x={x + bw / 2} y={H + 13} textAnchor="middle" fontSize={9} fill="#4A5263" fontFamily="Inter, sans-serif">
+              {h > 0 && <path d={`M${x},${H} v${-(h - 4)} q0,-4 4,-4 h${bw - 8} q4,0 4,4 v${h - 4} z`} fill={i === weeks.length - 1 ? "var(--color-orange)" : "var(--color-ink)"} opacity={on ? 1 : 0.55} />}
+              <text x={x + bw / 2} y={H + 13} textAnchor="middle" fontSize={9} fill="var(--color-soft)" fontFamily="Inter, sans-serif">
                 {fmtWeek(wk.week)}
               </text>
             </g>
@@ -60,8 +60,8 @@ export function Spark({ points }: { points: LoadPoint[] }) {
   const last = points[points.length - 1]!;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-8 w-28" aria-hidden="true">
-      <polyline points={points.map((p, i) => `${x(i)},${y(p.kg)}`).join(" ")} fill="none" stroke="#121A2B" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(points.length - 1)} cy={y(last.kg)} r={4} fill="#FF5A1F" stroke="#fff" strokeWidth={2} />
+      <polyline points={points.map((p, i) => `${x(i)},${y(p.kg)}`).join(" ")} fill="none" stroke="var(--color-ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(points.length - 1)} cy={y(last.kg)} r={4} fill="var(--color-orange)" stroke="#fff" strokeWidth={2} />
     </svg>
   );
 }
@@ -79,7 +79,7 @@ export function Stat({ value, label, hint }: { value: React.ReactNode; label: st
 /** Barra de cumplimiento 0-100 con el número al lado. */
 export function Meter({ value }: { value: number | null }) {
   if (value === null) return <span className="text-sm text-mute">Sin asignados</span>;
-  const color = value >= 80 ? "#1F6B45" : value >= 50 ? "#4A5263" : "#B83A0C";
+  const color = value >= 80 ? "var(--color-pitch)" : value >= 50 ? "var(--color-soft)" : "var(--color-rust)";
   return (
     <span className="flex items-center gap-2">
       <span className="h-2 w-20 overflow-hidden rounded-full bg-paper-2">

@@ -28,14 +28,14 @@ export default function Portal({ loaderData }: Route.ComponentProps) {
     return c ? [{ g, c }] : [];
   });
   return (
-    <div className="min-h-dvh" style={brandVars(portal?.brand?.color) as React.CSSProperties}>
+    <div className="min-h-dvh" data-brand={portal?.brand?.color ? "" : undefined} style={brandVars(portal?.brand?.color) as React.CSSProperties}>
       <header className="border-b border-sand bg-paper/90">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           {portal?.brand && (portal.brand.logo || portal.brand.color) ? <ClubMark name={portal.club} logo={portal.brand.logo} /> : <Wordmark />}
           {portal && (
             <div className="flex flex-wrap justify-end gap-1">
               {portal.groups.map((g) => (
-                <span key={g.id} className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white" style={{ background: g.color }}>
+                <span key={g.id} className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-[#fff]" style={{ background: g.color }}>
                   {g.name}
                 </span>
               ))}

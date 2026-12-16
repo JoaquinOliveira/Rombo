@@ -134,7 +134,7 @@ function StatusCard({ player, onSaved }: { player: Player; onSaved: () => Promis
             key={k}
             role="radio"
             aria-checked={status === k}
-            className={cx("rounded-lg px-2 py-2 text-sm font-semibold", status === k ? (k === "injured" ? "bg-rival text-white" : k === "return" ? "bg-gold text-ink" : "bg-white shadow-sm") : "text-soft")}
+            className={cx("rounded-lg px-2 py-2 text-sm font-semibold", status === k ? (k === "injured" ? "bg-rival text-[#fff]" : k === "return" ? "bg-gold text-ink" : "seg-on shadow-sm") : "text-soft")}
             onClick={() => setStatus(k)}
           >
             {STATUS_LABEL[k]}
@@ -235,7 +235,7 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
         </header>
         <div className="mt-4 flex flex-wrap gap-2">
           {mine.map((g) => (
-            <Link viewTransition key={g.id} to={`/app/grupos/${g.id}`} className="rounded-full px-3 py-1 text-sm font-semibold text-white" style={{ background: g.color }}>
+            <Link viewTransition key={g.id} to={`/app/grupos/${g.id}`} className="rounded-full px-3 py-1 text-sm font-semibold text-[#fff]" style={{ background: g.color }}>
               {g.name}
             </Link>
           ))}
