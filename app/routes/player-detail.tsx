@@ -5,24 +5,25 @@ import type { Route } from "./+types/player-detail";
 import { AlertList, Meter, Spark, Stat, WeekBars } from "~/components/Charts";
 import { ImportSheet } from "~/components/ImportSheet";
 import { SessionRow } from "~/components/SessionRow";
+import { Block, SectionTabs, useSection, type Tab } from "~/components/Tabs";
 import { STATUS_LABEL, StatusBadge, TestResults } from "~/components/PlayerBits";
 import { PlayerForm } from "~/components/TeamForms";
 import { downloadCsv } from "~/lib/csv";
 import { matchLine } from "~/lib/session-text";
 import { gymProgress, loadSummary, playerAlerts, playerStats, sessionsFor } from "~/lib/stats";
-import { getStore } from "~/lib/store";
+import { getStore, myArea } from "~/lib/store";
 import { fmtTest, testByKey } from "~/lib/tests";
 import type { Player, PlayerStatus, TrainingSession, WorkoutLog } from "~/lib/types";
 import { cx, formatDate, initials, todayLocal } from "~/lib/util";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const store = getStore();
-  const [groups, players, sessions, logs, tests] = await Promise.all([store.listGroups(), store.listPlayers(), store.listSessions(), store.listLogs(), store.listTests()]);
+  const [groups, players, sessions, logs, tests, area] = await Promise.all([store.listGroups(), store.listPlayers(), store.listSessions(), store.listLogs(), store.listTests(), myArea()]);
   const player = players.find((p) => p.id === params.id);
   if (!player) throw new Response("No encontrado", { status: 404 });
   // Lo más reciente primero; lo que no tiene fecha, al final.
   const mine = sessionsFor(player, sessions).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
-  return { player, groups, players, allSessions: sessions, sessions: mine, logs: logs.filter((l) => l.playerId === player.id), tests: tests.filter((t) => t.playerId === player.id) };
+  return { area, player, groups, players, allSessions: sessions, sessions: mine, logs: logs.filter((l) => l.playerId === player.id), tests: tests.filter((t) => t.playerId === player.id) };
 }
 
 /** "hoy", "ayer", "hace 5 días". */
@@ -171,8 +172,10 @@ function logLine(s: TrainingSession, l: WorkoutLog) {
   return [`✓ ${s.kind === "match" ? "Jugó" : "Presente"} ${formatDate(l.date)}`, l.minutes ? `${l.minutes} min` : "", goals, l.rpe ? `esfuerzo ${l.rpe}/10` : ""].filter(Boolean).join(" · ");
 }
 
+type Key = "resumen" | "gimnasio" | "cancha" | "tests" | "estado";
+
 export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
-  const { player, groups, players, allSessions, sessions, logs, tests } = loaderData;
+  const { area, player, groups, players, allSessions, sessions, logs, tests } = loaderData;
   const [all, setAll] = useState(false);
   const { revalidate } = useRevalidator();
   const navigate = useNavigate();
@@ -186,7 +189,18 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
   const reload = async () => {
     await revalidate();
   };
-  const shown = all ? sessions : sessions.slice(0, 8);
+  const gymSessions = sessions.filter((s) => s.kind !== "match" && s.gym.length > 0);
+  const fieldSessions = sessions.filter((s) => s.kind === "match" || s.items.length > 0);
+  const next = [...sessions].filter((s) => s.date && s.date >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0];
+
+  const tabs: Tab<Key>[] = [
+    { key: "resumen", label: "Resumen" },
+    ...(area !== "field" ? [{ key: "gimnasio" as const, label: "Gimnasio" }] : []),
+    ...(area !== "gym" ? [{ key: "cancha" as const, label: "Cancha" }] : []),
+    { key: "tests", label: "Tests", count: tests.length || undefined },
+    { key: "estado", label: "Estado" },
+  ];
+  const tab = useSection(tabs);
 
   const exportCsv = () => {
     const rows: (string | number | null)[][] = [["Fecha", "Tipo", "Sesión", "Presente", "Esfuerzo (1-10)", "Minutos", "Goles", "Gimnasio"]];
@@ -211,49 +225,67 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
     downloadCsv(`Rombo - ${player.name}`, rows);
   };
 
+  /** Historial de sesiones con lo que quedó registrado en cada una. */
+  const history = (list: TrainingSession[], empty: string) => {
+    const shown = all ? list : list.slice(0, 6);
+    return list.length ? (
+      <>
+        <ul className="grid gap-3 md:grid-cols-2">
+          {shown.map((s) => {
+            const l = byLog.get(s.id);
+            return (
+              <li key={s.id} className="flex flex-col gap-1">
+                <SessionRow s={s} groups={groups} players={players} />
+                {l && (
+                  <p className="px-2 text-sm text-soft">
+                    {logLine(s, l)}
+                    {l.notes && ` · “${l.notes}”`}
+                  </p>
+                )}
+                {l && loadSummary(s, l) && (
+                  <p className="px-2 text-sm">
+                    <span className="text-soft">Cargas:</span> {loadSummary(s, l)}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {list.length > shown.length && (
+          <button className="btn-ghost self-start print:hidden" onClick={() => setAll(true)}>
+            Ver las {list.length - shown.length} anteriores
+          </button>
+        )}
+      </>
+    ) : (
+      <p className="rounded-2xl bg-white p-4 text-soft">{empty}</p>
+    );
+  };
+
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <BackLink to="/app/grupos">Jugadores</BackLink>
-        <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <span className="grid size-14 place-items-center rounded-full bg-ink font-display text-xl font-bold text-paper">{initials(player.name)}</span>
-            <div>
-              <p className="eyebrow">{player.position || "Jugador"}</p>
-              <h1 className="text-4xl font-bold md:text-5xl">{player.name}</h1>
-              <StatusBadge status={player.status} className="mt-2" />
-            </div>
-          </div>
-          <div className="actions w-full sm:w-auto print:hidden">
-            <button className="btn-ghost" onClick={() => setEditing((x) => !x)}>
-              Editar
-            </button>
-            <Link viewTransition to={`/app/sesiones/nueva?tipo=gimnasio&jugador=${player.id}`} className="btn-accent">
-              + Rutina individual
-            </Link>
-          </div>
-        </header>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {mine.map((g) => (
-            <Link viewTransition key={g.id} to={`/app/grupos/${g.id}`} className="rounded-full px-3 py-1 text-sm font-semibold text-[#fff]" style={{ background: g.color }}>
-              {g.name}
-            </Link>
-          ))}
+    <div className="mx-auto flex max-w-4xl flex-col">
+      <BackLink to="/app/grupos">Plantel</BackLink>
+      <header className="mt-3 mb-5 flex flex-wrap items-center gap-4">
+        <span className="grid size-14 flex-none place-items-center rounded-full bg-ink font-display text-xl font-bold text-paper">{initials(player.name)}</span>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[1.75rem] font-bold leading-tight [overflow-wrap:anywhere] md:text-5xl">{player.name}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-soft">
+            {player.position || "Jugador"}
+            <StatusBadge status={player.status} />
+            {mine.map((g) => (
+              <Link viewTransition key={g.id} to={`/app/grupos/${g.id}`} className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-[#fff]" style={{ background: g.color }}>
+                {g.name}
+              </Link>
+            ))}
+          </p>
         </div>
-        {player.notes && <p className="mt-3 rounded-xl bg-gold/30 p-3">{player.notes}</p>}
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm print:hidden">
-          <button className="font-semibold text-rust" onClick={exportCsv}>
-            Descargar Excel
-          </button>
-          <ImportSheet player={player} onDone={revalidate} />
-          <button className="font-semibold text-rust" onClick={() => window.print()}>
-            Imprimir o guardar PDF
-          </button>
-        </div>
-      </div>
+        <button type="button" className="btn-ghost min-h-10 px-4 text-sm print:hidden" onClick={() => setEditing((x) => !x)} aria-expanded={editing}>
+          {editing ? "Cerrar" : "Editar"}
+        </button>
+      </header>
 
       {editing && (
-        <div className="card">
+        <div className="card mb-6">
           <PlayerForm
             initial={player}
             groups={groups}
@@ -277,8 +309,11 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="flex flex-col gap-6">
+      <SectionTabs tabs={tabs} current={tab} label={`Secciones de ${player.name}`} />
+
+      {tab === "resumen" && (
+        <div className="flex flex-col gap-8">
+          {player.notes && <p className="rounded-xl bg-gold/30 p-3">{player.notes}</p>}
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat value={<Meter value={st.adherence} />} label="cumplimiento" hint={`${st.done} de ${st.assigned} · 28 días`} />
             <Stat value={st.avgRpe === null ? "–" : String(st.avgRpe).replace(".", ",")} label="esfuerzo promedio" />
@@ -290,6 +325,66 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
               <AlertList alerts={alerts} />
             </section>
           )}
+          <section className="card">
+            <WeekBars weeks={st.weeks} />
+          </section>
+          <Block title="Lo próximo">
+            {next ? <SessionRow s={next} groups={groups} players={players} /> : <p className="rounded-2xl bg-white p-4 text-soft">No tiene nada planificado todavía.</p>}
+          </Block>
+          <LinkCard player={player} onChange={reload} />
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm print:hidden">
+            <button className="font-semibold text-rust" onClick={exportCsv}>
+              Descargar Excel
+            </button>
+            <ImportSheet player={player} onDone={revalidate} />
+            <button className="font-semibold text-rust" onClick={() => window.print()}>
+              Imprimir o guardar PDF
+            </button>
+          </div>
+        </div>
+      )}
+
+      {tab === "gimnasio" && (
+        <div className="flex flex-col gap-8">
+          <div className="actions print:hidden">
+            <Link viewTransition to={`/app/sesiones/nueva?tipo=gimnasio&jugador=${player.id}`} className="btn-accent">
+              + Rutina individual
+            </Link>
+          </div>
+          <Block title="Progreso de kilos" hint={progress.length ? "Del primer registro al último, por ejercicio." : undefined}>
+            {progress.length ? (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {progress.map((g) => {
+                  const first = g.points[0]!.kg;
+                  const last = g.points[g.points.length - 1]!.kg;
+                  return (
+                    <li key={g.exerciseId} className="card flex items-center justify-between gap-3 p-4">
+                      <div className="min-w-0">
+                        <p className="font-semibold">{g.title}</p>
+                        <p className="text-sm text-soft">
+                          {first} → <b className="text-ink">{last} kg</b> {last > first && <span className="text-pitch">(+{Math.round((last - first) * 10) / 10})</span>}
+                        </p>
+                      </div>
+                      <Spark points={g.points} />
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="rounded-2xl bg-white p-4 text-soft">
+                Cuando cargues los kilos en la asistencia, acá ves cómo progresa en cada ejercicio. ¿Tenés su historial en un Excel?{" "}
+                <span className="inline-block">
+                  <ImportSheet player={player} onDone={revalidate} />
+                </span>
+              </div>
+            )}
+          </Block>
+          <Block title="Rutinas">{history(gymSessions, "Todavía no tiene rutinas de gimnasio.")}</Block>
+        </div>
+      )}
+
+      {tab === "cancha" && (
+        <div className="flex flex-col gap-8">
           {st.matches.played > 0 && (
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Stat value={st.matches.played} label={st.matches.played === 1 ? "partido jugado" : "partidos jugados"} />
@@ -298,83 +393,35 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
               <Stat value={Math.round(st.matches.minutes / st.matches.played)} label="minutos por partido" />
             </section>
           )}
-          <section className="card">
-            <WeekBars weeks={st.weeks} />
-          </section>
+          <Block title="Entrenamientos y partidos" hint="Con lo que confirmaste en la asistencia.">
+            {history(fieldSessions, "Todavía no tiene sesiones de cancha ni partidos.")}
+          </Block>
         </div>
-        <div className="flex flex-col gap-6 print:hidden">
-          <StatusCard key={player.id} player={player} onSaved={reload} />
-          <LinkCard player={player} onChange={reload} />
-        </div>
-      </div>
-
-      {progress.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-2xl font-bold">Progreso en el gimnasio</h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {progress.map((g) => {
-              const first = g.points[0]!.kg;
-              const last = g.points[g.points.length - 1]!.kg;
-              return (
-                <li key={g.exerciseId} className="card flex items-center justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="font-semibold">{g.title}</p>
-                    <p className="text-sm text-soft">
-                      {first} → <b className="text-ink">{last} kg</b> {last > first && <span className="text-pitch">(+{Math.round((last - first) * 10) / 10})</span>}
-                    </p>
-                  </div>
-                  <Spark points={g.points} />
-                </li>
-              );
-            })}
-          </ul>
-        </section>
       )}
 
-      <section>
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <h2 className="text-2xl font-bold">Tests físicos</h2>
-          <Link viewTransition to="/app/tests" className="text-sm font-semibold text-rust print:hidden">
-            Tomar un test
-          </Link>
-        </div>
-        {tests.length ? <TestResults tests={tests} /> : <p className="rounded-2xl bg-white p-4 text-soft">Todavía no tiene tests. Salto, sprint o resistencia: se toman a todo el grupo de una.</p>}
-      </section>
+      {tab === "tests" && (
+        <Block
+          title="Tests físicos"
+          action={
+            <Link viewTransition to="/app/tests" className="text-sm font-semibold text-rust print:hidden">
+              Tomar un test
+            </Link>
+          }
+        >
+          {tests.length ? <TestResults tests={tests} /> : <p className="rounded-2xl bg-white p-4 text-soft">Todavía no tiene tests. Salto, sprint o resistencia: se toman a todo el grupo de una.</p>}
+        </Block>
+      )}
 
-      <section>
-        <h2 className="mb-1 text-2xl font-bold">Entrenamientos y partidos</h2>
-        <p className="mb-3 text-sm text-soft">Lo que le asignaste a él y a sus grupos, con lo que confirmaste en la asistencia.</p>
-        {sessions.length ? (
-          <ul className="grid gap-3 md:grid-cols-2">
-            {shown.map((s) => {
-              const l = byLog.get(s.id);
-              return (
-                <li key={s.id} className="flex flex-col gap-1">
-                  <SessionRow s={s} groups={groups} players={players} />
-                  {l && (
-                    <p className="px-2 text-sm text-soft">
-                      {logLine(s, l)}
-                      {l.notes && ` · “${l.notes}”`}
-                    </p>
-                  )}
-                  {l && loadSummary(s, l) && (
-                    <p className="px-2 text-sm">
-                      <span className="text-soft">Gimnasio:</span> {loadSummary(s, l)}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="rounded-2xl bg-white p-4 text-soft">Todavía no tiene entrenamientos asignados.</p>
-        )}
-        {sessions.length > shown.length && (
-          <button className="btn-ghost mt-4 print:hidden" onClick={() => setAll(true)}>
-            Ver las {sessions.length - shown.length} anteriores
-          </button>
-        )}
-      </section>
+      {tab === "estado" && (
+        <div className="flex flex-col gap-6">
+          <StatusCard key={player.id} player={player} onSaved={reload} />
+          {player.statusSince && player.status !== "ok" && (
+            <p className="text-sm text-soft">
+              {STATUS_LABEL[player.status]} desde el {formatDate(player.statusSince)}.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

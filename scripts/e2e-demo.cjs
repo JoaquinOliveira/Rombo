@@ -156,13 +156,13 @@ const ok = (cond, msg) => {
   await shot("jugador", phone);
 
   // La ficha del jugador muestra los pesos.
-  await p.goto(`${U}/app/jugadores/${juan.id}`);
+  await p.goto(`${U}/app/jugadores/${juan.id}?ver=gimnasio`);
   ok(await seen("text=Nórdico con banda 3 x 8 · 20 kg"), "la ficha muestra lo que hizo en el gimnasio");
-  ok(await seen("h2:has-text('Progreso en el gimnasio')"), "la ficha muestra el progreso");
+  ok(await seen("h2:has-text('Progreso de kilos')"), "la ficha muestra el progreso");
 
   // Cambiar el link deja sin acceso al anterior.
   await p.evaluate((data) => localStorage.setItem("rombo.demo.v1", data), await phone.evaluate(() => localStorage.getItem("rombo.demo.v1")));
-  await p.reload();
+  await p.goto(`${U}/app/jugadores/${juan.id}`);
   await p.waitForSelector("text=Su link personal");
   ok(await seen("text=Entró hoy"), "la ficha muestra que entró");
   await p.click("text=Cambiar link");
@@ -192,7 +192,7 @@ const ok = (cond, msg) => {
   ok(ml.length === 3 && ml.find((l) => l.playerId === juan.id)?.goals === 1 && ml.filter((l) => l.done).length === 1, "convocados: jugó Juan con 1 gol");
 
   // Lesionado: no cuenta como falta y aparece en su ficha.
-  await p.goto(`${U}/app/jugadores/${lucas.id}`);
+  await p.goto(`${U}/app/jugadores/${lucas.id}?ver=estado`);
   await p.click("[role=radio]:has-text('Lesionado')");
   await p.fill("#status-note", "Esguince de tobillo");
   await p.click("text=Guardar estado");
@@ -208,7 +208,7 @@ const ok = (cond, msg) => {
   ok(tt.length === 1 && tt[0].value === 38.5 && tt[0].test === "cmj", "guarda el resultado del test");
 
   // Horarios: el inicio avisa qué sesión toca armar.
-  await p.goto(`${U}/app/grupos/${gid}`);
+  await p.goto(`${U}/app/grupos/${gid}?ver=planificacion`);
   const dow = ((new Date().getDay() + 6) % 7) + 1;
   await p.selectOption("#slot-day", String(dow));
   await p.fill("#slot-time", "23:30");

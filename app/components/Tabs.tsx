@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { cx } from "~/lib/util";
 
@@ -15,8 +16,15 @@ export function useSection<K extends string>(tabs: Tab<K>[]): K {
  * sección no suma pasos al "atrás" y no mueve el scroll de arriba.
  */
 export function SectionTabs<K extends string>({ tabs, current, label }: { tabs: Tab<K>[]; current: K; label: string }) {
+  const nav = useRef<HTMLElement>(null);
+  // La pestaña abierta siempre a la vista, aunque esté al final de la fila.
+  useEffect(() => {
+    const el = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    const box = nav.current;
+    if (el && box) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
+  }, [current]);
   return (
-    <nav className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0" aria-label={label}>
+    <nav ref={nav} className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0" aria-label={label}>
       <ul className="flex w-max gap-1 rounded-2xl bg-paper-2 p-1">
         {tabs.map((t) => (
           <li key={t.key}>
@@ -26,7 +34,7 @@ export function SectionTabs<K extends string>({ tabs, current, label }: { tabs: 
               preventScrollReset
               data-nav="tab"
               aria-current={t.key === current ? "page" : undefined}
-              className={cx("tap flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-semibold", t.key === current ? "bg-white text-ink shadow-sm" : "text-soft hover:text-ink")}
+              className={cx("tap flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-semibold", t.key === current ? "seg-on text-ink shadow-sm" : "text-soft hover:text-ink")}
             >
               {t.label}
               {t.count !== undefined && <span className={cx("rounded-full px-1.5 text-xs", t.key === current ? "bg-paper-2" : "bg-paper")}>{t.count}</span>}
