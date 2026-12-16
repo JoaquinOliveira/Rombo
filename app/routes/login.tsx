@@ -20,6 +20,8 @@ export default function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [withPass, setWithPass] = useState(false);
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const redirectTo = typeof window !== "undefined" ? `${window.location.origin}/bienvenida` : undefined;
@@ -32,6 +34,16 @@ export default function Login() {
     setBusy(false);
     if (error) setError("No pudimos mandar el mail. Revisá la dirección y probá de nuevo.");
     else setSent(true);
+  };
+
+  const signInPass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (error) setError("Mail o contraseña incorrectos.");
+    else navigate("/bienvenida");
   };
 
   const google = async () => {
@@ -69,13 +81,22 @@ export default function Login() {
                 {googleEnabled && <div className="my-5 flex items-center gap-3 text-sm text-mute">
                   <span className="h-px flex-1 bg-sand" /> o con tu mail <span className="h-px flex-1 bg-sand" />
                 </div>}
-                <form onSubmit={sendLink} className={googleEnabled ? "flex flex-col gap-3" : "mt-6 flex flex-col gap-3"}>
+                <form onSubmit={withPass ? signInPass : sendLink} className={googleEnabled ? "flex flex-col gap-3" : "mt-6 flex flex-col gap-3"}>
                   <label>
                     <span className="label">Mail</span>
                     <input className="field" id="login-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vos@ejemplo.com" />
                   </label>
-                  <button className="btn-primary" disabled={busy || !email}>
-                    {busy ? "Enviando…" : "Mandarme el link para entrar"}
+                  {withPass && (
+                    <label>
+                      <span className="label">Contraseña</span>
+                      <input className="field" id="login-password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                    </label>
+                  )}
+                  <button className="btn-primary" disabled={busy || !email || (withPass && !password)}>
+                    {busy ? (withPass ? "Entrando…" : "Enviando…") : withPass ? "Entrar" : "Mandarme el link para entrar"}
+                  </button>
+                  <button type="button" className="text-sm font-semibold text-soft hover:text-ink" onClick={() => { setWithPass((x) => !x); setError(null); }}>
+                    {withPass ? "Mejor mandame un link por mail" : "Entrar con contraseña"}
                   </button>
                 </form>
               </>
