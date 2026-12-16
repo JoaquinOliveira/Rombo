@@ -4,7 +4,7 @@
   "description": "Entrenamientos de cancha y gimnasio para entrenadores de fútbol.",
   "start_url": "/app",
   "display": "standalone",
-  "background_color": "#f5f3ec",
+  "background_color": "#ffffff",
   "theme_color": "#121a2b",
   "lang": "es",
   "icons": [

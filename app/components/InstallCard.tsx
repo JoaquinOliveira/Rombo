@@ -55,7 +55,7 @@ export function InstallCard({ compact = false }: { compact?: boolean }) {
 
   return (
     <section className={compact ? "card flex items-center gap-4 p-4 md:hidden" : "card flex flex-col gap-3 p-6"} id="instalar">
-      <img src="/icon-192.png" alt="" className={compact ? "size-12 flex-none rounded-xl" : "size-14 rounded-2xl"} />
+      <img src="/icon-192.png" alt="" className={compact ? "size-12 flex-none rounded-xl ring-1 ring-sand" : "size-14 rounded-2xl ring-1 ring-sand"} />
       <div className="min-w-0 flex-1">
         <h2 className={compact ? "font-bold" : "text-2xl font-bold"}>Tené Rombo como app</h2>
         {state === "android" ? (
