@@ -1,3 +1,4 @@
+import { useOwnerName } from "./app-layout";
 import { useState } from "react";
 import { Link, redirect, useNavigate } from "react-router";
 import type { Route } from "./+types/match-edit";
@@ -14,7 +15,7 @@ export async function clientLoader({ params, request }: Route.ClientLoaderArgs) 
     const s = await store.getSession(params.id);
     if (!s) throw new Response("No encontrado", { status: 404 });
     if (s.kind !== "match") throw redirect(`/app/sesiones/${s.id}`);
-    const { ownerId: _o, createdAt: _c, updatedAt: _u, ...input } = s;
+    const { createdAt: _c, updatedAt: _u, ...input } = s;
     const played = logs.filter((l) => l.sessionId === s.id && l.done);
     return { input: input as SessionInput, groups, players, played, editing: true };
   }
@@ -46,6 +47,7 @@ const splitResult = (r: string) => {
 /** Un partido: rival, condición, resultado y a qué grupo es. Después se cargan los convocados. */
 export default function MatchEdit({ loaderData }: Route.ComponentProps) {
   const { input, groups, players, played, editing } = loaderData;
+  const by = useOwnerName()((input as { ownerId?: string }).ownerId);
   const navigate = useNavigate();
   const [s, setS] = useState<SessionInput>(input);
   const [[ours, theirs], setScore] = useState(splitResult(input.result));
@@ -85,7 +87,7 @@ export default function MatchEdit({ loaderData }: Route.ComponentProps) {
         <Link to="/app/sesiones" className="text-sm font-semibold text-soft hover:text-ink">
           ← Sesiones
         </Link>
-        <p className="eyebrow mt-3">{editing ? "Partido" : "Nuevo partido"}</p>
+        <p className="eyebrow mt-3">{editing ? (by ? `Partido de ${by}` : "Partido") : "Nuevo partido"}</p>
         <h1 className="text-4xl font-bold md:text-5xl">{s.rival.trim() ? `vs ${s.rival.trim()}` : "Partido"}</h1>
         {editing && <p className="text-soft">{[formatDate(s.date), s.goal].filter(Boolean).join(" · ")}</p>}
       </div>

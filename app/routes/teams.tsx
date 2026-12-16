@@ -5,12 +5,14 @@ import type { Route } from "./+types/teams";
 import { useAppData } from "./app-layout";
 import { Empty, PageHeader } from "~/components/bits";
 import { GroupForm, PlayerForm } from "~/components/TeamForms";
+import { scoped } from "~/lib/scope";
 import { getStore } from "~/lib/store";
 import { initials, norm } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
-  const [groups, players] = await Promise.all([store.listGroups(), store.listPlayers()]);
+  const [g0, p0] = await Promise.all([store.listGroups(), store.listPlayers()]);
+  const { groups, players } = await scoped({ groups: g0, players: p0 });
   return { groups, players };
 }
 

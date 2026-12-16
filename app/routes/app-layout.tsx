@@ -3,8 +3,9 @@ import { Link, NavLink, Outlet, redirect, useLocation, useRevalidator, useRouteL
 import type { Route } from "./+types/app-layout";
 import { Avatar } from "~/components/bits";
 import { Wordmark } from "~/components/Logo";
-import { ensureGym, flushOutbox, getStore, pendingUploads } from "~/lib/store";
+import { ensureGym, flushOutbox, getStore, pendingUploads, type Club } from "~/lib/store";
 import type { AppUser, Profile } from "~/lib/types";
+import { getScope, setScope, type Scope } from "~/lib/scope";
 import { cx } from "~/lib/util";
 
 export async function clientLoader() {
@@ -14,11 +15,22 @@ export async function clientLoader() {
   const profile = await store.getProfile();
   if (!profile) throw redirect("/bienvenida");
   await ensureGym();
-  return { user, profile, mode: store.mode };
+  const club = await store.getClub().catch(() => null);
+  return { user, profile, mode: store.mode, club };
 }
 
 export function useAppData() {
-  return useRouteLoaderData("routes/app-layout") as { user: AppUser; profile: Profile; mode: "supabase" | "demo" };
+  return useRouteLoaderData("routes/app-layout") as { user: AppUser; profile: Profile; mode: "supabase" | "demo"; club: Club | null };
+}
+
+/** Nombre del compañero de club que armó algo (null si es mío o no hay club). */
+export function useOwnerName() {
+  // Fuera de la app del entrenador (por ejemplo, en el link del jugador) no hay club.
+  const { user, club } = useAppData() ?? { user: null, club: null };
+  return (ownerId: string | undefined) => {
+    if (!club || !user || !ownerId || ownerId === user.id) return null;
+    return club.members.find((m) => m.userId === ownerId)?.fullName.split(" ")[0] ?? null;
+  };
 }
 
 const NAV = [
@@ -72,6 +84,31 @@ function ConnectionBar() {
   );
 }
 
+/** En un club: ver lo mío (por defecto) o todo el club, por ejemplo para cubrir la sesión de otro entrenador. */
+function ScopeToggle({ club }: { club: string }) {
+  const { revalidate } = useRevalidator();
+  const [scope, set] = useState<Scope>(getScope);
+  const pick = (s: Scope) => {
+    setScope(s);
+    set(s);
+    void revalidate();
+  };
+  return (
+    <div className="ml-auto flex rounded-full bg-paper-2 p-0.5 text-sm font-semibold" role="group" aria-label={`Qué ver de ${club}`}>
+      {(
+        [
+          ["mine", "Míos"],
+          ["club", "Club"],
+        ] as const
+      ).map(([k, l]) => (
+        <button key={k} aria-pressed={scope === k} title={k === "club" ? `Todo ${club}` : "Mis jugadores y sesiones"} onClick={() => pick(k)} className={cx("rounded-full px-3 py-1.5", scope === k ? "bg-ink text-paper" : "text-soft hover:text-ink")}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { profile, mode } = loaderData;
   const { pathname } = useLocation();
@@ -94,7 +131,8 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
               </NavLink>
             ))}
           </nav>
-          <NavLink to="/app/perfil" className="ml-auto flex items-center gap-3 rounded-full p-1 pr-3 hover:bg-white" aria-label="Mi perfil">
+          {loaderData.club && <ScopeToggle club={loaderData.club.name} />}
+          <NavLink to="/app/perfil" className={cx("flex items-center gap-3 rounded-full p-1 pr-3 hover:bg-white", !loaderData.club && "ml-auto")} aria-label="Mi perfil">
             <Avatar profile={profile} size="size-9 text-sm" />
             <span className="hidden text-sm font-semibold sm:inline">{profile.fullName}</span>
           </NavLink>

@@ -5,6 +5,7 @@ export default [
   route("entrar", "routes/login.tsx"),
   route("bienvenida", "routes/onboarding.tsx"),
   route("p/:token", "routes/portal.tsx"),
+  route("club/:code", "routes/club-invite.tsx"),
   route("terminos", "routes/terms.tsx"),
   route("privacidad", "routes/privacy.tsx"),
   layout("routes/app-layout.tsx", [

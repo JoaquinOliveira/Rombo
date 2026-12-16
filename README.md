@@ -10,6 +10,8 @@ App para entrenadores de fútbol, de cancha y de gimnasio:
 - **Lesionados**: estado por jugador (disponible, lesionado, vuelta progresiva). No cuenta como falta ni dispara alertas.
 - **Tests físicos** (salto, sprints, 5-0-5, Yo-Yo, 1RM) con evolución por jugador.
 - Exportar a Excel (CSV) y PDF. Funciona **sin señal**: abre con lo último cargado y la asistencia se sube al volver la conexión.
+- **Horarios fijos por grupo**: el inicio muestra qué sesión toca hoy y cuáles faltan armar en la semana.
+- **Club o lugar de entrenamiento**: varios entrenadores comparten jugadores, sesiones, asistencias y tests. Cada uno ve lo suyo por defecto y, con "Club", lo de los demás (para cubrir una sesión). Se invita con un link `/club/CÓDIGO`.
 - Avisos a los grupos, estadísticas de cumplimiento y carga. Por ahora es gratis (hasta 5 equipos y 150 jugadores por cuenta).
 
 ## Tecnología

@@ -7,13 +7,15 @@ import { SessionBadges } from "~/components/GymBits";
 import { newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule";
 import { sessionHref, VENUES } from "~/lib/session-text";
 import { addDays, sessionMinutes, weekStart } from "~/lib/stats";
+import { scoped } from "~/lib/scope";
 import { getStore } from "~/lib/store";
 import type { Group, TrainingSession } from "~/lib/types";
 import { cx, todayLocal } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
-  const [sessions, groups, players] = await Promise.all([store.listSessions(), store.listGroups(), store.listPlayers()]);
+  const [s0, g0, p0] = await Promise.all([store.listSessions(), store.listGroups(), store.listPlayers()]);
+  const { sessions, groups, players } = await scoped({ sessions: s0, groups: g0, players: p0 });
   return { sessions, groups, players };
 }
 

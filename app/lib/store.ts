@@ -50,6 +50,21 @@ const fillSession = (s: TrainingSession): TrainingSession => ({
 });
 
 /** Todo lo que la app necesita guardar o leer. Hay dos versiones: Supabase (real) y demo (en el navegador). */
+export interface ClubMember {
+  userId: string;
+  fullName: string;
+  avatarUrl: string | null;
+  role: "admin" | "coach";
+  joinedAt: string;
+}
+export interface Club {
+  id: string;
+  name: string;
+  inviteCode: string;
+  role: "admin" | "coach";
+  members: ClubMember[];
+}
+
 export interface Store {
   mode: "supabase" | "demo";
   getUser(): Promise<AppUser | null>;
@@ -95,6 +110,14 @@ export interface Store {
   deleteTest(id: string): Promise<void>;
   /** Lado jugador, sin cuenta y solo lectura: lo que ve con su link. null si el link no existe. */
   playerPortal(token: string): Promise<Portal | null>;
+  /** El club del entrenador (null si no está en ninguno). */
+  getClub(): Promise<Club | null>;
+  createClub(name: string): Promise<void>;
+  joinClub(code: string): Promise<void>;
+  leaveClub(): Promise<void>;
+  removeClubMember(userId: string): Promise<void>;
+  renewClubCode(): Promise<void>;
+  renameClub(name: string): Promise<void>;
 }
 
 const baseById = new Map(BASE_EXERCISES.map((e) => [e.id, e]));
@@ -141,8 +164,28 @@ function writeDemo(d: DemoData) {
   localStorage.setItem(DEMO_KEY, JSON.stringify(d));
 }
 
+const NO_CLUB = "Los clubes andan con cuenta: en el modo demo no se pueden compartir datos.";
 const demoStore: Store = {
   mode: "demo",
+  async getClub() {
+    return null;
+  },
+  async createClub() {
+    throw new Error(NO_CLUB);
+  },
+  async joinClub() {
+    throw new Error(NO_CLUB);
+  },
+  async leaveClub() {},
+  async removeClubMember() {
+    throw new Error(NO_CLUB);
+  },
+  async renewClubCode() {
+    throw new Error(NO_CLUB);
+  },
+  async renameClub() {
+    throw new Error(NO_CLUB);
+  },
   async getUser() {
     return readDemo().user;
   },
@@ -560,6 +603,31 @@ async function requireUserId() {
   return u.id;
 }
 
+// Yo y mis compañeros de club: sus datos se ven como propios. Se guarda un rato para no preguntar en cada lista.
+let team: { uid: string; ids: string[]; at: number } | null = null;
+function clubChanged() {
+  team = null;
+}
+async function teamIds(uid: string) {
+  if (team && team.uid === uid && Date.now() - team.at < 60_000) return team.ids;
+  const r = check(await getSupabase().rpc("teammates")) as unknown;
+  const ids = Array.isArray(r) ? r.map((x) => (typeof x === "string" ? x : (x as Row).teammates)).filter(Boolean) : [];
+  team = { uid, ids: ids.length ? ids : [uid], at: Date.now() };
+  return team.ids;
+}
+
+/** ¿El entrenador comparte datos con otros (está en un club con más gente)? */
+export async function inClub() {
+  if (getStore().mode !== "supabase") return false;
+  const u = await sessionUser().catch(() => null);
+  if (!u) return false;
+  try {
+    return (await teamIds(u.id)).length > 1;
+  } catch {
+    return team?.uid === u.id && team.ids.length > 1;
+  }
+}
+
 async function cacheKey(name: string) {
   return CACHE + ((await sessionUser())?.id ?? "anon") + "." + name;
 }
@@ -627,7 +695,41 @@ const supabaseStore: Store = {
   async getUser() {
     return sessionUser();
   },
+  async getClub() {
+    const r = check(await getSupabase().rpc("club_overview")) as Row | null;
+    if (!r) return null;
+    return {
+      id: r.id,
+      name: r.name,
+      inviteCode: r.invite_code,
+      role: r.role,
+      members: (r.members ?? []).map((m: Row) => ({ userId: m.user_id, fullName: m.full_name || "Entrenador", avatarUrl: m.avatar_url ?? null, role: m.role, joinedAt: m.joined_at })),
+    };
+  },
+  async createClub(name) {
+    check(await getSupabase().rpc("create_club", { p_name: name }));
+    clubChanged();
+  },
+  async joinClub(code) {
+    check(await getSupabase().rpc("join_club", { p_code: code }));
+    clubChanged();
+  },
+  async leaveClub() {
+    check(await getSupabase().rpc("leave_club"));
+    clubChanged();
+  },
+  async removeClubMember(userId) {
+    check(await getSupabase().rpc("remove_club_member", { p_user: userId }));
+    clubChanged();
+  },
+  async renewClubCode() {
+    check(await getSupabase().rpc("renew_club_code"));
+  },
+  async renameClub(name) {
+    check(await getSupabase().rpc("rename_club", { p_name: name }));
+  },
   async signOut() {
+    clubChanged();
     const u = await sessionUser().catch(() => null);
     await getSupabase().auth.signOut();
     try {
@@ -653,7 +755,7 @@ const supabaseStore: Store = {
   },
   async listMyExercises() {
     const id = await requireUserId();
-    const r = check(await getSupabase().from("exercises").select("*").eq("owner_id", id).order("updated_at", { ascending: false }));
+    const r = check(await getSupabase().from("exercises").select("*").in("owner_id", await teamIds(id)).order("updated_at", { ascending: false }));
     return (r ?? []).map(toExercise);
   },
   async getExercise(id) {
@@ -685,7 +787,7 @@ const supabaseStore: Store = {
   },
   async listSessions() {
     const id = await requireUserId();
-    const r = check(await getSupabase().from("sessions").select("*").eq("owner_id", id).order("updated_at", { ascending: false }));
+    const r = check(await getSupabase().from("sessions").select("*").in("owner_id", await teamIds(id)).order("updated_at", { ascending: false }));
     return (r ?? []).map(toSession);
   },
   async getSession(id) {
@@ -725,7 +827,7 @@ const supabaseStore: Store = {
   },
   async listGroups() {
     const id = await requireUserId();
-    const r = check(await getSupabase().from("groups").select("*").eq("owner_id", id).order("name"));
+    const r = check(await getSupabase().from("groups").select("*").in("owner_id", await teamIds(id)).order("name"));
     return (r ?? []).map(toGroup);
   },
   async saveGroup(g) {
@@ -739,7 +841,7 @@ const supabaseStore: Store = {
   },
   async listPlayers() {
     const id = await requireUserId();
-    const r = check(await getSupabase().from("players").select("*").eq("owner_id", id).order("name"));
+    const r = check(await getSupabase().from("players").select("*").in("owner_id", await teamIds(id)).order("name"));
     return (r ?? []).map(toPlayer);
   },
   async savePlayer(p) {
@@ -768,7 +870,7 @@ const supabaseStore: Store = {
   },
   async listLogs() {
     const id = await requireUserId();
-    const r = check(await getSupabase().from("workout_logs").select("*").eq("owner_id", id).order("date", { ascending: false }));
+    const r = check(await getSupabase().from("workout_logs").select("*").in("owner_id", await teamIds(id)).order("date", { ascending: false }));
     return (r ?? []).map(toLog);
   },
   async saveLog(l) {
@@ -802,7 +904,7 @@ const supabaseStore: Store = {
   },
   async listNotices() {
     const id = await requireUserId();
-    return (check(await getSupabase().from("notices").select("*").eq("owner_id", id).order("created_at", { ascending: false }).limit(50)) ?? []).map(toNotice);
+    return (check(await getSupabase().from("notices").select("*").in("owner_id", await teamIds(id)).order("created_at", { ascending: false }).limit(50)) ?? []).map(toNotice);
   },
   async saveNotice(n) {
     const owner = await requireUserId();
@@ -813,7 +915,7 @@ const supabaseStore: Store = {
   },
   async listGymExercises() {
     const id = await requireUserId();
-    const list = (check(await getSupabase().from("gym_exercises").select("*").eq("owner_id", id).order("updated_at", { ascending: false })) ?? []).map(toGym);
+    const list = (check(await getSupabase().from("gym_exercises").select("*").in("owner_id", await teamIds(id)).order("updated_at", { ascending: false })) ?? []).map(toGym);
     registerGymExercises(list);
     return list;
   },
@@ -844,7 +946,7 @@ const supabaseStore: Store = {
   },
   async listTests() {
     const id = await requireUserId();
-    return (check(await getSupabase().from("fitness_tests").select("*").eq("owner_id", id).order("date")) ?? []).map(toTest);
+    return (check(await getSupabase().from("fitness_tests").select("*").in("owner_id", await teamIds(id)).order("date")) ?? []).map(toTest);
   },
   async saveTests(list) {
     if (!list.length) return;

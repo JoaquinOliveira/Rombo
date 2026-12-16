@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/tests";
 import { Empty, PageHeader } from "~/components/bits";
+import { scoped } from "~/lib/scope";
 import { getStore } from "~/lib/store";
 import { fmtTest, isBetter, TESTS, testByKey } from "~/lib/tests";
 import type { FitnessTest } from "~/lib/types";
@@ -9,7 +10,8 @@ import { cx, formatDate, todayLocal, enterNext } from "~/lib/util";
 
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
   const store = getStore();
-  const [players, groups, tests] = await Promise.all([store.listPlayers(), store.listGroups(), store.listTests()]);
+  const [p0, g0, tests] = await Promise.all([store.listPlayers(), store.listGroups(), store.listTests()]);
+  const { groups, players } = await scoped({ groups: g0, players: p0 });
   const sp = new URL(request.url).searchParams;
   return { players, groups, tests, initialGroup: sp.get("grupo") ?? "" };
 }

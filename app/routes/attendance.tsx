@@ -1,3 +1,4 @@
+import { useOwnerName } from "./app-layout";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/attendance";
@@ -42,6 +43,7 @@ const RPE_HINT = ["", "muy suave", "suave", "suave", "moderado", "moderado", "ex
  */
 export default function Attendance({ loaderData }: Route.ComponentProps) {
   const { session: s, roster, groups, logs, last } = loaderData;
+  const by = useOwnerName()(s.ownerId);
   const navigate = useNavigate();
   const byPlayer = new Map(logs.map((l) => [l.playerId, l]));
   const match = s.kind === "match";
@@ -136,7 +138,10 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
         <Link to={sessionHref(s)} className="text-sm font-semibold text-soft hover:text-ink">
           ← {match ? "Volver al partido" : "Volver a la sesión"}
         </Link>
-        <p className="eyebrow mt-3">{match ? "Convocados" : "Asistencia"}</p>
+        <p className="eyebrow mt-3">
+          {match ? "Convocados" : "Asistencia"}
+          {by ? ` · sesión de ${by}` : ""}
+        </p>
         <h1 className="text-4xl font-bold">{match ? `vs ${s.rival || "rival"}` : s.title || "Entrenamiento"}</h1>
         <p className="text-soft">{[formatDate(s.date), s.goal].filter(Boolean).join(" · ")}</p>
       </div>

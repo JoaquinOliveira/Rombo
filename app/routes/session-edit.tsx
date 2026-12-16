@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, redirect, useLoaderData, useNavigate, type ClientLoaderFunctionArgs } from "react-router";
-import { useAppData } from "./app-layout";
+import { useAppData, useOwnerName } from "./app-layout";
 import { AssignPicker } from "~/components/AssignPicker";
 import { PhaseTag } from "~/components/bits";
 import { BodyMap } from "~/components/BodyMap";
@@ -27,7 +27,7 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
     const s = await store.getSession(params.id);
     if (!s) throw new Response("No encontrada", { status: 404 });
     if (s.kind === "match") throw redirect(`/app/partidos/${s.id}`);
-    const { ownerId, createdAt, updatedAt, ...input } = s;
+    const { createdAt, updatedAt, ...input } = s;
     const parts = { field: input.items.length > 0 || !input.gym.length, gym: input.gym.length > 0 };
     return { input: input as SessionInput, exercises, groups, players, parts, editing: true, copied: false, usage };
   }
@@ -72,6 +72,8 @@ export async function clientLoader({ params, request }: ClientLoaderFunctionArgs
   return { input, exercises, groups, players, parts, editing: false, copied: false, usage };
 }
 
+const s0Owner = (x: SessionInput) => (x as { ownerId?: string }).ownerId;
+
 const routineItem = (e: GymExercise): RoutineItem => ({ uid: uid(), exerciseId: e.id, sets: e.sets, reps: e.reps, load: e.load });
 
 function move<T>(list: T[], i: number, d: number) {
@@ -101,6 +103,7 @@ function RowButtons({ i, len, onMove, onRemove, name }: { i: number; len: number
 export default function SessionEdit() {
   const { input, exercises, groups, players, parts: initialParts, editing, copied, usage } = useLoaderData<typeof clientLoader>();
   const { profile } = useAppData();
+  const by = useOwnerName()(s0Owner(input));
   const navigate = useNavigate();
   const byId = useMemo(() => new Map<string, Exercise>(exercises.map((e) => [e.id, e])), [exercises]);
   const [s, setS] = useState<SessionInput>(input);
@@ -192,7 +195,7 @@ export default function SessionEdit() {
       </Link>
       <div className="mt-3 mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow mb-2">{editing ? "Entrenamiento" : copied ? "Copia · revisá la fecha y guardá" : "Nuevo entrenamiento"}</p>
+          <p className="eyebrow mb-2">{editing ? (by ? `Entrenamiento de ${by}` : "Entrenamiento") : copied ? "Copia · revisá la fecha y guardá" : "Nuevo entrenamiento"}</p>
           <h1 className="text-4xl font-bold md:text-5xl">{s.title || "Sesión del día"}</h1>
         </div>
         <div className="actions w-full sm:w-auto">

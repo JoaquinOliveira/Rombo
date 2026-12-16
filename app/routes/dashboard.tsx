@@ -2,15 +2,19 @@ import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
 import { useAppData } from "./app-layout";
 import { Empty } from "~/components/bits";
+import { PENDING_CLUB } from "~/components/ClubCard";
+import { getScope } from "~/lib/scope";
 import { SessionRow } from "~/components/SessionRow";
 import { newSessionHref, SLOT_KIND, slotsBetween } from "~/lib/schedule";
 import { addDays, weekStart } from "~/lib/stats";
+import { scoped } from "~/lib/scope";
 import { getStore } from "~/lib/store";
 import { formatDate, todayLocal } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
-  const [sessions, groups, players, logs, notices] = await Promise.all([store.listSessions(), store.listGroups(), store.listPlayers(), store.listLogs(), store.listNotices()]);
+  const [all, logs, notices] = await Promise.all([Promise.all([store.listSessions(), store.listGroups(), store.listPlayers()]), store.listLogs(), store.listNotices()]);
+  const { sessions, groups, players } = await scoped({ sessions: all[0], groups: all[1], players: all[2] });
   const today = todayLocal();
   const taken = new Set(logs.filter((l) => l.date === today || l.source === "coach").map((l) => l.sessionId));
   const monday = weekStart(today);
@@ -27,7 +31,8 @@ export async function clientLoader() {
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const { profile } = useAppData();
+  const { profile, club, mode } = useAppData();
+  const invited = mode === "supabase" && !club && typeof localStorage !== "undefined" && !!localStorage.getItem(PENDING_CLUB);
   const { sessions, upcoming, groups, players, notices, todays, taken, thisWeek, nextMatch, pending, todaySlots, toBuild, hasSchedule } = loaderData;
   const covered = new Set(todaySlots.map((x) => x.session?.id).filter(Boolean));
   const loose = todays.filter((s) => !covered.has(s.id));
@@ -47,7 +52,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex flex-col gap-8">
       <section className="overflow-hidden rounded-3xl bg-ink p-6 text-paper md:p-10">
-        <p className="eyebrow text-orange">{profile.club || profile.role}</p>
+        <p className="eyebrow text-orange">{club?.name || profile.club || profile.role}</p>
         <h1 className="mt-3 text-4xl font-bold md:text-6xl">Hola, {first}.</h1>
         <p className="mt-3 max-w-xl text-lg text-paper/80">¿Qué entrenamos hoy?</p>
         <div className="mt-6 flex flex-wrap gap-3">
@@ -136,6 +141,22 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Cargá los horarios de tus grupos</span>
             <span className="block text-sm text-soft">Así cada día te muestra qué sesión te toca armar y te la deja lista con el grupo y la fecha.</span>
+          </span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
+
+      {club && players.length === 0 && getScope() === "mine" && (
+        <p className="rounded-2xl bg-white p-4 text-soft">
+          Todavía no tenés jugadores propios. Arriba, en <strong className="text-ink">Club</strong>, ves los de los otros entrenadores de {club.name} y podés tomar sus sesiones.
+        </p>
+      )}
+
+      {invited && (
+        <Link to="/app/perfil#club" className="card flex items-center gap-4 border-2 border-orange/40 hover:ring-2 hover:ring-sand">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Te invitaron a un club</span>
+            <span className="block text-sm text-soft">Sumate para compartir jugadores y sesiones con los otros entrenadores.</span>
           </span>
           <span aria-hidden="true">→</span>
         </Link>

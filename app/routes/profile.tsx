@@ -1,11 +1,12 @@
 import { Link, useNavigate, useRevalidator } from "react-router";
 import { useAppData } from "./app-layout";
 import { Avatar, PageHeader } from "~/components/bits";
+import { ClubCard } from "~/components/ClubCard";
 import { ProfileForm } from "~/components/ProfileForm";
 import { forgetGym, getStore } from "~/lib/store";
 
 export default function ProfilePage() {
-  const { profile, user, mode } = useAppData();
+  const { profile, user, mode, club } = useAppData();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   return (
@@ -43,6 +44,8 @@ export default function ProfilePage() {
           </button>
         </div>
       </div>
+      <div className="flex flex-col gap-8">
+      <ClubCard club={club} me={user.id} mode={mode} suggested={profile.club} />
       <div className="card p-6">
         <h2 className="mb-4 text-2xl font-bold">Editar datos</h2>
         <ProfileForm
@@ -54,6 +57,7 @@ export default function ProfilePage() {
             revalidator.revalidate();
           }}
         />
+      </div>
       </div>
     </div>
   );

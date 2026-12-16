@@ -7,12 +7,16 @@ import { StatusBadge } from "~/components/PlayerBits";
 import { downloadCsv } from "~/lib/csv";
 import { VENUES, matchOutcome } from "~/lib/session-text";
 import { addDays, playerAlerts, playerStats, weeklyLoads } from "~/lib/stats";
+import { scoped } from "~/lib/scope";
 import { getStore } from "~/lib/store";
 import { formatDate, todayLocal } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
-  const [sessions, groups, players, logs] = await Promise.all([store.listSessions(), store.listGroups(), store.listPlayers(), store.listLogs()]);
+  const [s0, g0, p0, logs] = await Promise.all([store.listSessions(), store.listGroups(), store.listPlayers(), store.listLogs()]);
+  // Los números de cada jugador cuentan todas sus sesiones, aunque las haya armado otro del club.
+  const { groups, players } = await scoped({ groups: g0, players: p0 });
+  const sessions = s0;
   return { sessions, groups, players, logs };
 }
 
@@ -82,7 +86,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
   const alerted = rows.filter((r) => r.alerts.length);
   const injured = team.filter((p) => p.status !== "ok");
   const matches = sessions
-    .filter((s) => s.kind === "match" && s.date && s.date <= today && (!group || s.groupIds.includes(group)))
+    .filter((s) => s.kind === "match" && s.date && s.date <= today && (group ? s.groupIds.includes(group) : s.groupIds.some((g) => groups.some((x) => x.id === g)) || s.playerIds.some((id) => ids.has(id))))
     .sort((a, b) => b.date!.localeCompare(a.date!));
   const outcomes = matches.map((m) => matchOutcome(m.result)).filter(Boolean);
   const gName = groups.find((g) => g.id === group)?.name;
