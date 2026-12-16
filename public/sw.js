@@ -1,5 +1,5 @@
 // Rombo: guarda la app para que abra sin señal. Los datos los guarda la app aparte.
-const CACHE = "rombo-app-v1";
+const CACHE = "rombo-app-v2";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/favicon.svg", "/manifest.webmanifest"])));

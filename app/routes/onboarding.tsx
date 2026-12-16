@@ -29,7 +29,19 @@ export default function Onboarding({ loaderData }: Route.ComponentProps) {
   const guess = loaderData.email ? loaderData.email.split("@")[0]!.replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "";
   return (
     <div className="mx-auto max-w-xl px-5 py-10">
-      <Wordmark />
+      <div className="flex items-center justify-between gap-4">
+        <Wordmark />
+        <button
+          type="button"
+          className="tap -mr-2 flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-soft hover:text-ink"
+          onClick={async () => {
+            await getStore().signOut();
+            navigate("/entrar");
+          }}
+        >
+          {getStore().mode === "demo" ? "‹ Volver" : "Salir"}
+        </button>
+      </div>
       <p className="eyebrow mt-10">Paso 1 de 1</p>
       <h1 className="mt-2 text-4xl font-bold">Armemos tu perfil de entrenador</h1>
       <p className="mt-2 text-soft">Te lleva un minuto. Después lo podés cambiar cuando quieras.</p>

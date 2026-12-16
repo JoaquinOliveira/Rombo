@@ -7,7 +7,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { Route } from "./+types/root";
 import "./app.css";
 import { Logo } from "./components/Logo";
@@ -70,7 +70,54 @@ export default function App() {
   useEffect(() => {
     if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <UpdateBanner />
+    </>
+  );
+}
+
+const entryOf = (html: string) => html.match(/assets\/entry\.client-[\w-]+\.js/)?.[0] ?? null;
+
+/**
+ * La app instalada en el celular queda abierta días sin recargar. Cada vez que
+ * vuelve a primer plano se fija si hay una versión nueva y ofrece actualizar.
+ */
+function UpdateBanner() {
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    // La versión con la que abrió: la del HTML de ahora (recién bajado al abrir).
+    let mine: string | null = null;
+    let last = 0;
+    const read = async () => entryOf(await (await fetch("/", { cache: "no-store" })).text());
+    const check = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 60_000) return;
+      last = Date.now();
+      try {
+        const now = await read();
+        if (!mine) mine = now;
+        else if (now && now !== mine) setFresh(true);
+      } catch {}
+    };
+    void check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, []);
+  if (!fresh) return null;
+  return (
+    <div className="fixed inset-x-3 top-3 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink p-3 pl-4 text-sm text-paper shadow-lg print:hidden" role="status">
+      <span className="flex-1">Hay una versión nueva de Rombo.</span>
+      <button type="button" className="rounded-xl bg-orange px-3 py-2 font-semibold text-ink" onClick={() => window.location.reload()}>
+        Actualizar
+      </button>
+    </div>
+  );
 }
 
 export function HydrateFallback() {

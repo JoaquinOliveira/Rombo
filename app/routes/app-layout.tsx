@@ -160,10 +160,20 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { pathname } = useLocation();
   const active = (n: (typeof NAV)[number], isActive: boolean) => isActive || (!!n.also && pathname.startsWith(n.also));
   useAppGestures();
+  const navigate = useNavigate();
+  const exitDemo = async () => {
+    await getStore().signOut();
+    navigate("/entrar");
+  };
   return (
     <div className="min-h-dvh pb-36 md:pb-0 print:pb-0" style={brandVars(club?.color) as React.CSSProperties}>
       {mode === "demo" && (
-        <div className="bg-gold px-4 py-1.5 text-center text-sm font-medium text-ink print:hidden">Modo demo: lo que armes se guarda solo en este navegador.</div>
+        <div className="flex items-center justify-center gap-3 bg-gold px-4 py-1.5 text-sm font-medium text-ink print:hidden">
+          <span>Modo demo: se guarda solo en este navegador.</span>
+          <button type="button" className="tap flex-none rounded-full bg-ink px-3 py-1 text-xs font-semibold text-paper" onClick={exitDemo}>
+            Salir
+          </button>
+        </div>
       )}
       {mode === "supabase" && <ConnectionBar />}
       <header className="sticky top-0 z-20 border-b border-sand bg-paper/90 backdrop-blur print:hidden">
