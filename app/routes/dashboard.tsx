@@ -86,10 +86,10 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         {nothingToday ? (
           <div className="rounded-2xl bg-white p-5">
             <p className="font-semibold">Hoy no tenés nada armado.</p>
-            <p className="mt-1 text-sm text-soft">Con el + de abajo armás una sesión, una rutina o cargás un partido para hoy.</p>
+            <p className="mt-1 text-sm text-soft">{area === "gym" ? "Con el + de abajo armás una rutina de gimnasio para hoy." : area === "field" ? "Con el + de abajo armás una sesión de cancha o cargás un partido para hoy." : "Con el + de abajo armás una sesión, una rutina o cargás un partido para hoy."}</p>
             {!sessions.length && (
-              <Link viewTransition to="/app/sesiones/nueva" className="btn-accent mt-4 w-full sm:w-auto">
-                Armar mi primera sesión
+              <Link viewTransition to={area === "gym" ? "/app/sesiones/nueva?tipo=gimnasio" : "/app/sesiones/nueva"} className="btn-accent mt-4 w-full sm:w-auto">
+                {area === "gym" ? "Armar mi primera rutina" : "Armar mi primera sesión"}
               </Link>
             )}
           </div>

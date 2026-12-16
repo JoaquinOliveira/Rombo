@@ -130,7 +130,7 @@ export function ClubCard({ club, me, mode, suggested }: { club: Club | null; me:
         {admin && club.areasReady && <p className="mb-2 text-sm text-soft">Elegí qué trabaja cada uno: el de gimnasio ve solo lo de gimnasio, el de cancha solo lo de cancha, y el mixto ve todo.</p>}
         <ul className="divide-y divide-sand rounded-xl bg-paper">
           {club.members.map((m) => (
-            <li key={m.userId} className="flex items-center gap-3 p-2.5">
+            <li key={m.userId} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-2.5">
               <Avatar profile={{ fullName: m.fullName, avatarUrl: m.avatarUrl }} size="size-9 text-sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">
@@ -144,7 +144,7 @@ export function ClubCard({ club, me, mode, suggested }: { club: Club | null; me:
               </span>
               {admin && club.areasReady && (
                 <select
-                  className="field min-h-9 w-auto flex-none py-1 pr-8 text-sm"
+                  className="field order-last min-h-10 w-full py-1 pr-8 text-sm sm:order-none sm:w-auto sm:flex-none"
                   aria-label={`Área de ${m.fullName}`}
                   value={m.area}
                   disabled={busy}

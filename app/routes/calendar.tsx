@@ -94,7 +94,7 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
       <Fab label={`Nuevo · ${longDay(selected)}`} actions={newActions(area, { fecha: selected, grupo: group?.id })} />
 
       <div className="flex items-center gap-2">
-        <h1 className="min-w-0 flex-1 truncate font-display text-[1.75rem] font-bold leading-none md:text-4xl">{view === "month" ? monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1) : `Semana del ${dayNum(weekFrom)}`}</h1>
+        <h1 className="min-w-0 flex-1 truncate font-display text-2xl font-bold leading-none sm:text-[1.75rem] md:text-4xl">{view === "month" ? monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1) : `Semana del ${dayNum(weekFrom)}`}</h1>
         {selected !== today && (
           <button type="button" className="tap rounded-full bg-paper-2 px-3 py-2 text-sm font-semibold" onClick={() => set({ dia: today, mes: today.slice(0, 7) })}>
             Hoy
@@ -180,7 +180,7 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
             );
           })}
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-sand pt-3 text-xs text-soft">
-            {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
+            {(Object.keys(KIND_LABEL) as Kind[]).filter((k) => area === "both" || (area === "gym" ? k === "gym" : k !== "gym")).map((k) => (
               <li key={k} className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full" style={{ background: KIND_COLOR[k] }} />
                 {KIND_LABEL[k]}
