@@ -113,7 +113,7 @@ export function ClubCard({ club, me, mode, suggested }: { club: Club | null; me:
           }, "Listo. La app ya se ve con la estética del club.")} />
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            {club.logo && <img src={club.logo} alt="" className="size-12 rounded-xl bg-white object-contain p-1 ring-1 ring-sand" />}
+            {club.logo && <img src={club.logo} alt="" className="h-12 max-w-28 object-contain" />}
             <h2 className="text-2xl font-bold">{club.name}</h2>
             {admin && (
               <button className="text-sm font-semibold text-rust" onClick={() => setRenaming(true)}>

@@ -14,7 +14,7 @@ export function PhaseTag({ phase }: { phase: Phase }) {
 export function Avatar({ profile, size = "size-12" }: { profile: Pick<Profile, "fullName" | "avatarUrl">; size?: string }) {
   if (profile.avatarUrl) return <img src={profile.avatarUrl} alt="" className={`${size} flex-none rounded-full object-cover`} />;
   return (
-    <span className={`${size} grid flex-none place-items-center rounded-full bg-orange font-display font-bold text-ink`} aria-hidden="true">
+    <span className={`${size} grid flex-none place-items-center rounded-full bg-orange font-display font-bold text-[var(--color-on-accent,var(--color-ink))]`} aria-hidden="true">
       {initials(profile.fullName)}
     </span>
   );
