@@ -3,6 +3,7 @@ import { Link, useNavigate, useRevalidator } from "react-router";
 import { BackLink } from "~/components/BackLink";
 import type { Route } from "./+types/player-detail";
 import { AlertList, Meter, Spark, Stat, WeekBars } from "~/components/Charts";
+import { ImportSheet } from "~/components/ImportSheet";
 import { SessionRow } from "~/components/SessionRow";
 import { STATUS_LABEL, StatusBadge, TestResults } from "~/components/PlayerBits";
 import { PlayerForm } from "~/components/TeamForms";
@@ -244,6 +245,7 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
           <button className="font-semibold text-rust" onClick={exportCsv}>
             Descargar Excel
           </button>
+          <ImportSheet player={player} onDone={revalidate} />
           <button className="font-semibold text-rust" onClick={() => window.print()}>
             Imprimir o guardar PDF
           </button>
