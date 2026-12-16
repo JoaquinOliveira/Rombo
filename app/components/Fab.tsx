@@ -34,7 +34,7 @@ export function Fab({ actions, label = "Crear" }: { actions: FabAction[]; label?
     return () => window.removeEventListener("keydown", esc);
   }, [open]);
   const single = actions.length === 1 ? actions[0] : null;
-  const button = "tap fixed right-4 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 grid size-14 place-items-center rounded-2xl bg-orange text-[var(--color-on-accent,var(--color-ink))] shadow-lg shadow-ink/25 md:hidden print:hidden";
+  const button = "tap fixed right-4 bottom-[calc(var(--tabbar-h)+0.75rem)] z-30 grid size-14 place-items-center rounded-2xl bg-orange text-[var(--color-on-accent,var(--color-ink))] shadow-lg shadow-ink/25 md:hidden print:hidden";
   const plus = (
     <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
       <path d="M12 5v14M5 12h14" />

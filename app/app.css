@@ -234,8 +234,20 @@
 }
 
 /* Cambio de pantalla: hacia adelante entra de la derecha, para atrás de la izquierda, pestañas se funden. */
+:root {
+  --tabbar-pad: env(safe-area-inset-bottom);
+  --tabbar-h: calc(3.25rem + 1px + var(--tabbar-pad));
+}
+@media (display-mode: standalone) {
+  :root {
+    --tabbar-pad: max(env(safe-area-inset-bottom), 1.25rem);
+  }
+}
 .app-tabbar {
   view-transition-name: tabbar;
+  /* Que la barra quede arriba de la rayita del iPhone: tocar justo encima de
+     ella la toma el sistema y el toque se pierde. */
+  padding-bottom: var(--tabbar-pad);
 }
 header.sticky {
   view-transition-name: topbar;

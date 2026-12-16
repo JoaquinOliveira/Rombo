@@ -320,7 +320,7 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
               {error}
             </p>
           )}
-          <div className="sticky bottom-16 z-10 -mx-4 border-t border-sand bg-paper/95 px-4 py-3 backdrop-blur md:bottom-0">
+          <div className="sticky bottom-[var(--tabbar-h)] z-10 -mx-4 border-t border-sand bg-paper/95 px-4 py-3 backdrop-blur md:bottom-0">
             <button className="btn-accent w-full" disabled={busy} onClick={save}>
               {busy ? "Guardando…" : match ? "Guardar convocados" : "Guardar asistencia"}
             </button>

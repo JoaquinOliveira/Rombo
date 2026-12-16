@@ -234,7 +234,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
     navigate("/entrar");
   };
   return (
-    <div className="min-h-dvh pb-28 md:pb-0 print:pb-0">
+    <div className="min-h-dvh pb-[calc(var(--tabbar-h)+5.5rem)] md:pb-0 print:pb-0">
       {mode === "demo" && (
         <div className="flex items-center justify-center gap-3 bg-gold px-4 py-1.5 text-sm font-medium text-ink print:hidden">
           <span>Modo demo: se guarda solo en este navegador.</span>
@@ -244,7 +244,7 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
         </div>
       )}
       {mode === "supabase" && <ConnectionBar />}
-      <header className="sticky top-0 z-20 border-b border-sand bg-paper/90 backdrop-blur print:hidden">
+      <header className="sticky top-0 z-20 pt-[env(safe-area-inset-top)] border-b border-sand bg-paper/90 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:gap-6">
           <div id="mobile-back" className="flex min-w-0 flex-1 md:hidden" />
           <NavLink to="/app" aria-label="Inicio" className="brand min-w-0" viewTransition data-nav="tab">
@@ -275,12 +275,12 @@ export default function AppLayout({ loaderData }: Route.ComponentProps) {
           Privacidad
         </Link>
       </footer>
-      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden" aria-label="Principal">
+      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-sand bg-white/95 backdrop-blur md:hidden print:hidden" aria-label="Principal">
         {nav.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} viewTransition data-nav="tab" className={({ isActive }) => cx("tap group flex min-h-[3.25rem] flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold leading-none", active(n, isActive) ? "text-ink" : "text-mute")}>
             {({ isActive }) => (
               <>
-                <span className={cx("grid h-7 w-11 place-items-center rounded-full transition-colors", active(n, isActive) && "bg-orange/20")}>
+                <span className={cx("grid h-7 w-11 place-items-center rounded-full transition-colors", active(n, isActive) && "bg-ink/10 text-orange")}>
                   <Icon d={n.icon} small />
                 </span>
                 {n.label}
