@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { Route } from "./+types/dashboard";
+import { InstallCard } from "~/components/InstallCard";
 import { useAppData } from "./app-layout";
 import { Empty } from "~/components/bits";
 import { PENDING_CLUB } from "~/components/ClubCard";
@@ -75,6 +76,8 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           </p>
         )}
       </section>
+
+      <InstallCard compact />
 
       {(todaySlots.length > 0 || loose.length > 0) && (
         <section>

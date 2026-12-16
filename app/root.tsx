@@ -21,6 +21,7 @@ export const links: Route.LinksFunction = () => [
   },
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
   { rel: "manifest", href: "/manifest.webmanifest" },
+  { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -30,6 +31,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#121a2b" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Rombo" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="description" content="Planificá cancha y gimnasio, mandale a cada jugador su plan con un link y seguí quién cumple." />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Rombo" />
