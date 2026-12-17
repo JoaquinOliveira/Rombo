@@ -5,7 +5,19 @@ import type { Group, Microcycle, ScheduleSlot } from "~/lib/types";
 import { cx, todayLocal } from "~/lib/util";
 
 /** Horarios fijos de un grupo: se agregan y se sacan al toque. */
-export function ScheduleCard({ slots, onChange }: { slots: ScheduleSlot[]; onChange: (s: ScheduleSlot[]) => Promise<void> }) {
+export function ScheduleCard({
+  slots,
+  onChange,
+  title = "Horarios",
+  hint = "Los días fijos de entrenamiento. Con esto, el inicio te avisa qué sesión te toca armar.",
+  empty,
+}: {
+  slots: ScheduleSlot[];
+  onChange: (s: ScheduleSlot[]) => Promise<void>;
+  title?: string;
+  hint?: string;
+  empty?: string;
+}) {
   const [day, setDay] = useState(1);
   const [time, setTime] = useState("18:00");
   const [kind, setKind] = useState<ScheduleSlot["kind"]>("field");
@@ -28,8 +40,8 @@ export function ScheduleCard({ slots, onChange }: { slots: ScheduleSlot[]; onCha
   return (
     <section className="card flex flex-col gap-4">
       <div>
-        <h2 className="text-xl font-bold">Horarios</h2>
-        <p className="text-sm text-soft">Los días fijos de entrenamiento. Con esto, el inicio te avisa qué sesión te toca armar.</p>
+        <h2 className="text-xl font-bold">{title}</h2>
+        <p className="text-sm text-soft">{hint}</p>
       </div>
       {list.length > 0 ? (
         <ul className="flex flex-wrap gap-2">
@@ -51,7 +63,7 @@ export function ScheduleCard({ slots, onChange }: { slots: ScheduleSlot[]; onCha
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl bg-paper p-3 text-sm text-soft">Todavía sin horarios.</p>
+        <p className="rounded-xl bg-paper p-3 text-sm text-soft">{empty ?? "Todavía sin horarios."}</p>
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_9rem_1fr_auto]">
         <select className="field" id="slot-day" aria-label="Día" value={day} onChange={(e) => setDay(Number(e.target.value))}>

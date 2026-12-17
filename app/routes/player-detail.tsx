@@ -5,6 +5,8 @@ import type { Route } from "./+types/player-detail";
 import { AlertList, Meter, Spark, Stat, WeekBars } from "~/components/Charts";
 import { ImportSheet } from "~/components/ImportSheet";
 import { SessionRow } from "~/components/SessionRow";
+import { ScheduleCard } from "~/components/ScheduleBits";
+import { DAYS_SHORT, sortSlots } from "~/lib/schedule";
 import { Block, SectionTabs, useSection, type Tab } from "~/components/Tabs";
 import { STATUS_LABEL, StatusBadge, TestResults } from "~/components/PlayerBits";
 import { PlayerForm } from "~/components/TeamForms";
@@ -181,6 +183,13 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const mine = groups.filter((g) => player.groupIds.includes(g.id));
+  const groupDays = sortSlots(mine.flatMap((g) => g.schedule))
+    .map((x) => `${DAYS_SHORT[x.day - 1]} ${x.time}`)
+    .filter((v, i, a) => a.indexOf(v) === i)
+    .join(", ");
+  const ownDays = sortSlots(player.schedule)
+    .map((x) => `${DAYS_SHORT[x.day - 1]} ${x.time}`)
+    .join(", ");
   const today = todayLocal();
   const st = playerStats(player, allSessions, logs, today);
   const alerts = playerAlerts(st);
@@ -314,6 +323,15 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
       {tab === "resumen" && (
         <div className="flex flex-col gap-8">
           {player.notes && <p className="rounded-xl bg-gold/30 p-3">{player.notes}</p>}
+          <Link to="?ver=estado" replace preventScrollReset viewTransition data-nav="tab" className="card tap -mb-4 flex items-center gap-3 p-4">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Entrena</span>
+              <span className="block text-sm text-soft">
+                {[groupDays && `${groupDays} con su grupo`, ownDays && `${ownDays} aparte`].filter(Boolean).join(" · ") || "Sin días fijos todavía"}
+              </span>
+            </span>
+            <span className="flex-none text-sm font-semibold text-rust">{player.schedule.length ? "Cambiar" : "Sumar días"}</span>
+          </Link>
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat value={<Meter value={st.adherence} />} label="cumplimiento" hint={`${st.done} de ${st.assigned} · 28 días`} />
             <Stat value={st.avgRpe === null ? "–" : String(st.avgRpe).replace(".", ",")} label="esfuerzo promedio" />
@@ -420,6 +438,16 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
               {STATUS_LABEL[player.status]} desde el {formatDate(player.statusSince)}.
             </p>
           )}
+          <ScheduleCard
+            title="Sus días propios"
+            hint={`Si entrena aparte de su grupo (individual, recuperación, refuerzo), cargá sus días y horas: te aparecen en Hoy y en el Calendario para armarle la sesión.${groupDays ? ` Con su grupo ya entrena ${groupDays}.` : ""}`}
+            empty="Solo entrena con su grupo."
+            slots={player.schedule}
+            onChange={async (schedule) => {
+              await getStore().savePlayer({ id: player.id, name: player.name, position: player.position, notes: player.notes, groupIds: player.groupIds, schedule });
+              await revalidate();
+            }}
+          />
         </div>
       )}
     </div>

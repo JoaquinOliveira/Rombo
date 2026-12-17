@@ -1,4 +1,4 @@
-import type { Microcycle, Group, ScheduleSlot, TrainingSession } from "./types";
+import type { Microcycle, Group, Player, ScheduleSlot, TrainingSession } from "./types";
 import { addDays } from "./stats";
 
 export const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] as const;
@@ -16,25 +16,42 @@ export function sortSlots(slots: ScheduleSlot[]) {
   return [...slots].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
 }
 
+/** De quién es el horario: un grupo o un jugador suelto. */
+export interface SlotOwner {
+  id: string;
+  name: string;
+  color: string;
+  schedule: ScheduleSlot[];
+  /** true si es el horario propio de un jugador (no de un grupo). */
+  player?: boolean;
+}
+
+export const PLAYER_SLOT_COLOR = "#6B7280";
+
 export interface SlotOnDay {
   date: string;
   slot: ScheduleSlot;
-  group: Group;
+  group: SlotOwner;
   /** La sesión ya armada para ese grupo ese día, si hay. */
   session: TrainingSession | null;
 }
 
-/** Lo que toca según los horarios entre dos fechas (inclusive), con la sesión ya armada si existe. */
-export function slotsBetween(groups: Group[], sessions: TrainingSession[], from: string, to: string): SlotOnDay[] {
+/**
+ * Lo que toca según los horarios entre dos fechas (inclusive), con la sesión ya armada si existe.
+ * Suma los horarios propios de los jugadores sueltos (entrenan individual o vuelven de una lesión).
+ */
+export function slotsBetween(groups: Group[], sessions: TrainingSession[], from: string, to: string, players: Player[] = []): SlotOnDay[] {
   const out: SlotOnDay[] = [];
+  const owners: SlotOwner[] = [...groups, ...players.filter((p) => p.schedule?.length).map((p) => ({ id: p.id, name: p.name, color: PLAYER_SLOT_COLOR, schedule: p.schedule, player: true }))];
   for (let date = from; date <= to; date = addDays(date, 1)) {
     const day = isoDay(date);
-    for (const group of groups)
+    for (const group of owners)
       for (const slot of group.schedule ?? [])
         if (slot.day === day) {
+          const mine = (s: TrainingSession) => (group.player ? s.playerIds.includes(group.id) : s.groupIds.includes(group.id));
           const session =
-            sessions.find((s) => s.date === date && s.kind !== "match" && s.groupIds.includes(group.id) && matchesKind(s, slot.kind)) ??
-            sessions.find((s) => s.date === date && s.kind !== "match" && s.groupIds.includes(group.id)) ??
+            sessions.find((s) => s.date === date && s.kind !== "match" && mine(s) && matchesKind(s, slot.kind)) ??
+            sessions.find((s) => s.date === date && s.kind !== "match" && mine(s)) ??
             null;
           out.push({ date, slot, group, session });
         }
@@ -49,8 +66,8 @@ function matchesKind(s: TrainingSession, kind: ScheduleSlot["kind"]) {
 }
 
 /** Link para armar la sesión de ese horario, con grupo, fecha y tipo ya puestos. */
-export function newSessionHref(x: { date: string; slot: ScheduleSlot; group: Group }) {
-  return `/app/sesiones/nueva?grupo=${x.group.id}&fecha=${x.date}&tipo=${TIPO[x.slot.kind]}`;
+export function newSessionHref(x: { date: string; slot: ScheduleSlot; group: SlotOwner }) {
+  return `/app/sesiones/nueva?${x.group.player ? "jugador" : "grupo"}=${x.group.id}&fecha=${x.date}&tipo=${TIPO[x.slot.kind]}`;
 }
 
 /** Tipos de semana (microciclo), en el orden en que se suelen usar. */

@@ -28,7 +28,7 @@ export async function clientLoader() {
     .filter((s) => s.date && s.date < today && s.date >= from && (s.groupIds.length > 0 || s.playerIds.length > 0) && !logged.has(s.id))
     .sort((a, b) => b.date!.localeCompare(a.date!));
   const upcoming = sessions.filter((s) => s.date && s.date > today).sort((a, b) => a.date!.localeCompare(b.date!));
-  return { area, sessions, upcoming, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken], thisWeek: thisWeek.length, nextMatch, pending, todaySlots: slotsBetween(groups, sessions, today, today), toBuild: slotsBetween(groups, sessions, addDays(today, 1), addDays(today, 6)).filter((x) => !x.session), hasSchedule: groups.some((g) => g.schedule.length > 0) };
+  return { area, sessions, upcoming, groups, players, notices: notices.slice(0, 2), todays: sessions.filter((s) => s.date === today), taken: [...taken], thisWeek: thisWeek.length, nextMatch, pending, todaySlots: slotsBetween(groups, sessions, today, today, players), toBuild: slotsBetween(groups, sessions, addDays(today, 1), addDays(today, 6), players).filter((x) => !x.session), hasSchedule: groups.some((g) => g.schedule.length > 0) || players.some((p) => p.schedule.length > 0) };
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
@@ -100,7 +100,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
               <li key={`${x.group.id}-${x.slot.time}`} className="flex flex-col gap-2">
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <span className="size-2.5 rounded-full" style={{ background: x.group.color }} />
-                  {x.slot.time} · {x.group.name} · <span className="font-normal text-soft">{SLOT_KIND[x.slot.kind]}</span>
+                  {x.slot.time} · {x.group.name} · <span className="font-normal text-soft">{x.group.player ? "Individual · " : ""}{SLOT_KIND[x.slot.kind]}</span>
                 </p>
                 {x.session ? (
                   <>

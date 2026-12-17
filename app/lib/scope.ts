@@ -45,7 +45,7 @@ export function sessionInArea(s: TrainingSession, area: Area) {
 export const slotInArea = (kind: ScheduleSlot["kind"], area: Area) => area === "both" || kind === "both" || kind === area;
 
 /** Deja solo lo del área del entrenador (cancha, gimnasio o ambos): sesiones y horarios. */
-export async function inArea<T extends { sessions?: TrainingSession[]; groups?: Group[] }>(data: T): Promise<T & { area: Area }> {
+export async function inArea<T extends { sessions?: TrainingSession[]; groups?: Group[]; players?: Player[] }>(data: T): Promise<T & { area: Area }> {
   const area = await myArea();
   if (area === "both") return { ...data, area };
   return {
@@ -53,5 +53,6 @@ export async function inArea<T extends { sessions?: TrainingSession[]; groups?: 
     area,
     ...(data.sessions && { sessions: data.sessions.filter((s) => sessionInArea(s, area)) }),
     ...(data.groups && { groups: data.groups.map((g) => ({ ...g, schedule: g.schedule.filter((x) => slotInArea(x.kind, area)) })) }),
+    ...(data.players && { players: data.players.map((p) => ({ ...p, schedule: (p.schedule ?? []).filter((x) => slotInArea(x.kind, area)) })) }),
   };
 }

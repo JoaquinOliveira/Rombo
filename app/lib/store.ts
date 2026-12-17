@@ -9,7 +9,7 @@ export type ProfileInput = Omit<Profile, "id" | "createdAt" | "updatedAt" | "pla
 export type ExerciseInput = Omit<Exercise, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
 export type SessionInput = Omit<TrainingSession, "id" | "ownerId" | "createdAt" | "updatedAt"> & { id?: string };
 export type GroupInput = Pick<Group, "name" | "category" | "color"> & { id?: string; schedule?: Group["schedule"]; cycle?: Group["cycle"] };
-export type PlayerInput = Pick<Player, "name" | "position" | "notes" | "groupIds"> & Partial<Pick<Player, "status" | "statusNote" | "statusSince">> & { id?: string };
+export type PlayerInput = Pick<Player, "name" | "position" | "notes" | "groupIds"> & Partial<Pick<Player, "status" | "statusNote" | "statusSince" | "schedule">> & { id?: string };
 export type TestInput = Pick<FitnessTest, "playerId" | "date" | "test" | "value">;
 export type LogInput = Omit<WorkoutLog, "id" | "ownerId" | "createdAt" | "updatedAt" | "source"> & { id?: string };
 export type NoticeInput = Pick<Notice, "body" | "groupIds">;
@@ -34,7 +34,7 @@ export interface Portal {
 const fillProfile = (p: Profile): Profile => ({ ...p, plan: p.plan ?? "free", acceptedTermsAt: p.acceptedTermsAt ?? null });
 const fillPlayer = (p: Player & { inviteCode?: string; linkedUserId?: string | null }): Player => {
   const { inviteCode: _c, linkedUserId: _l, ...rest } = p;
-  return { ...rest, accessToken: p.accessToken || accessToken(), lastSeenAt: p.lastSeenAt ?? null, status: p.status ?? "ok", statusNote: p.statusNote ?? "", statusSince: p.statusSince ?? null };
+  return { ...rest, accessToken: p.accessToken || accessToken(), lastSeenAt: p.lastSeenAt ?? null, status: p.status ?? "ok", statusNote: p.statusNote ?? "", statusSince: p.statusSince ?? null, schedule: p.schedule ?? [] };
 };
 const fillLog = (l: WorkoutLog): WorkoutLog => ({ ...l, source: l.source ?? "player", work: l.work ?? {}, goals: l.goals ?? null, injured: l.injured ?? false });
 
@@ -306,6 +306,7 @@ const demoStore: Store = {
       status: p.status ?? prev?.status ?? "ok",
       statusNote: p.statusNote ?? prev?.statusNote ?? "",
       statusSince: p.statusSince !== undefined ? p.statusSince : (prev?.statusSince ?? null),
+      schedule: p.schedule ?? prev?.schedule ?? [],
       id: prev?.id ?? uid(),
       ownerId: d.user?.id ?? "",
       createdAt: prev?.createdAt ?? now,
@@ -518,6 +519,7 @@ const toPlayer = (r: Row): Player => ({
   status: r.status ?? "ok",
   statusNote: r.status_note ?? "",
   statusSince: r.status_since ?? null,
+  schedule: Array.isArray(r.schedule) ? r.schedule : [],
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -913,6 +915,7 @@ const supabaseStore: Store = {
           ...(p.status !== undefined ? { status: p.status } : {}),
           ...(p.statusNote !== undefined ? { status_note: p.statusNote } : {}),
           ...(p.statusSince !== undefined ? { status_since: p.statusSince } : {}),
+          ...(p.schedule !== undefined ? { schedule: p.schedule } : {}),
         })
         .select()
         .single(),

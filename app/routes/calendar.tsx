@@ -75,7 +75,7 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
   for (let w = gridStart; w.slice(0, 7) <= month && weeks.length < 6; w = addDays(w, 7)) weeks.push(w);
   const weekFrom = weekStart(selected);
   const range = view === "month" ? [gridStart, addDays(weeks[weeks.length - 1]!, 6)] : [weekFrom, addDays(weekFrom, 6)];
-  const slots = slotsBetween(shownGroups, all, range[0]!, range[1]!);
+  const slots = slotsBetween(shownGroups, all, range[0]!, range[1]!, group ? players.filter((p) => members.has(p.id)) : players);
 
   const monthLabel = `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
   const shift = (n: number) => {
@@ -283,7 +283,7 @@ function EntryCard({ e, date, today, groups, players }: { e: Entry; date: string
         <span className="w-14 flex-none text-center font-display font-bold">{e.time}</span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{x.group.name}</span>
-          <span className="block text-sm text-soft">{SLOT_KIND[x.slot.kind]} · por armar</span>
+          <span className="block text-sm text-soft">{x.group.player ? "Individual · " : ""}{SLOT_KIND[x.slot.kind]} · por armar</span>
         </span>
         <Link viewTransition to={newSessionHref(x)} className="btn-accent tap flex-none px-4 py-2 text-sm">
           Armar

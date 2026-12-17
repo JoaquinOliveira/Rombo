@@ -131,7 +131,7 @@ export interface TrainingSession {
   updatedAt: string;
 }
 
-/** Un horario fijo de un grupo. day: 1 = lunes … 7 = domingo. */
+/** Un horario fijo de un grupo o de un jugador. day: 1 = lunes … 7 = domingo. */
 export interface ScheduleSlot {
   day: number;
   time: string;
@@ -172,6 +172,8 @@ export interface Player {
   /** "Desgarro isquio derecho". Lo ve el jugador. */
   statusNote: string;
   statusSince: string | null;
+  /** Sus días fijos propios, aparte de los de su grupo (individual, recuperación). */
+  schedule: ScheduleSlot[];
   createdAt: string;
   updatedAt: string;
 }
