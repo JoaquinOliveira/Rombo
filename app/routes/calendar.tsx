@@ -139,7 +139,7 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
       </div>
 
       {view === "month" ? (
-        <section className="card p-3 md:p-4" aria-label={`Calendario de ${monthLabel}`}>
+        <section className="card p-3 md:p-4" data-swipe-zone aria-label={`Calendario de ${monthLabel}`}>
           <div className="grid grid-cols-[6px_repeat(7,1fr)] gap-x-1 pb-1 text-center text-xs font-semibold text-mute">
             <span />
             {WEEKDAYS.map((d, i) => (
@@ -228,7 +228,7 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
 /** La semana en una tira: el día, su número y los puntos de lo que hay. */
 function WeekStrip({ from, selected, today, sessions, slots, onPick }: { from: string; selected: string; today: string; sessions: TrainingSession[]; slots: SlotOnDay[]; onPick: (d: string) => void }) {
   return (
-    <div className="card grid grid-cols-7 gap-1 p-2">
+    <div className="card grid grid-cols-7 gap-1 p-2" data-swipe-zone>
       {Array.from({ length: 7 }, (_, i) => {
         const d = addDays(from, i);
         const kinds = [...new Set(sessions.filter((s) => s.date === d).flatMap(kindsOf))];

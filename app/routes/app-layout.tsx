@@ -153,10 +153,12 @@ function useAppGestures(tabs: string[]) {
       }
       return false;
     };
-    let start: { x: number; y: number; t: number } | null = null;
+    let start: { x: number; y: number; t: number; zone: boolean } | null = null;
     const down = (e: TouchEvent) => {
       const t = e.touches[0]!;
-      start = e.touches.length === 1 && !ownsSwipe(e.target as Element) ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
+      const el = e.target as Element;
+      // Sobre la grilla del calendario el gesto pasa de mes; en el resto de la pantalla, de pestaña.
+      start = e.touches.length === 1 && !ownsSwipe(el) ? { x: t.clientX, y: t.clientY, t: Date.now(), zone: !!el.closest?.("[data-swipe-zone]") } : null;
     };
     const up = (e: TouchEvent) => {
       if (!start) return;
@@ -164,6 +166,7 @@ function useAppGestures(tabs: string[]) {
       const dx = t.clientX - start.x;
       const dy = Math.abs(t.clientY - start.y);
       const edge = start.x < 24;
+      const zone = start.zone;
       const fast = Date.now() - start.t < 600;
       start = null;
       // Bien horizontal: más del doble de lo que bajó, y un trecho razonable.
@@ -175,8 +178,8 @@ function useAppGestures(tabs: string[]) {
         back.click();
         return;
       }
-      // 1) Lo que la pantalla diga (el calendario pasa de mes).
-      const own = document.querySelector<HTMLElement>(`main [data-swipe="${dir}"]`);
+      // 1) Sobre una zona propia (la grilla del calendario): lo que la pantalla diga, por ejemplo pasar de mes.
+      const own = zone ? document.querySelector<HTMLElement>(`main [data-swipe="${dir}"]`) : null;
       if (own) return own.click();
       // 2) Las secciones de arriba de la página.
       const sec = document.querySelector('main nav[aria-label^="Secciones"]');
