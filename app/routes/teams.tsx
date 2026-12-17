@@ -31,6 +31,15 @@ export default function Teams({ loaderData }: Route.ComponentProps) {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-10">
       <PageHeader eyebrow="Plantel" title="Grupos y jugadores" />
+      {!groups.length && !players.length && (
+        <Link viewTransition to="/app/empezar" className="card tap flex items-center gap-4 ring-2 ring-orange/40">
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-lg font-bold">Armá tu plantel en un paso</span>
+            <span className="block text-sm text-soft">Tu equipo o tus jugadores individuales, con los días y horarios que entrenan.</span>
+          </span>
+          <span aria-hidden="true" className="text-soft">›</span>
+        </Link>
+      )}
 
       <section>
         <div className="mb-3 flex items-center justify-between gap-3">

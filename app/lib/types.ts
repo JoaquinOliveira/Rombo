@@ -215,6 +215,8 @@ export interface Profile {
   bio: string;
   categories: string[];
   avatarUrl: string | null;
+  /** Qué entrena por su cuenta: cancha, gimnasio o ambos. En un club manda el área del club. */
+  area: "both" | "field" | "gym";
   plan: PlanKey;
   /** Cuándo aceptó los términos y la responsabilidad sobre los datos de sus jugadores. */
   acceptedTermsAt: string | null;

@@ -75,7 +75,7 @@ export default function Onboarding({ loaderData }: Route.ComponentProps) {
           </label>
         </fieldset>
         <ProfileForm
-          initial={{ fullName: guess, club: "", role: "Entrenador", bio: "", categories: [], avatarUrl: null }}
+          initial={{ fullName: guess, club: "", role: "Entrenador", bio: "", categories: [], avatarUrl: null, area: "both" }}
           submitLabel="Crear mi perfil"
           onSubmit={async (p) => {
             if (!terms || !guardian) throw new Error("Para seguir, marcá las dos casillas de arriba.");
@@ -89,7 +89,7 @@ export default function Onboarding({ loaderData }: Route.ComponentProps) {
                 if (skipped.length) window.alert?.(`No se pudieron pasar: ${skipped.join(", ")}. Por ahora hay un tope de equipos y jugadores por cuenta.`);
               } else discardDemo();
             }
-            navigate("/app");
+            navigate("/app/empezar");
           }}
         />
         {status && (

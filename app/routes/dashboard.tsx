@@ -190,6 +190,15 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             <span aria-hidden="true" className="text-soft">›</span>
           </Link>
         )}
+        {groups.length === 0 && players.length === 0 && (
+          <Link viewTransition to="/app/empezar" className="tap flex items-center gap-3 p-4">
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Armá tu plantel</span>
+              <span className="block text-sm text-soft">Cargá tu equipo o tus jugadores y qué días entrenan.</span>
+            </span>
+            <span aria-hidden="true" className="text-soft">›</span>
+          </Link>
+        )}
         {!hasSchedule && groups.length > 0 && (
           <Link viewTransition to={`/app/grupos/${groups[0]!.id}?ver=planificacion`} className="tap flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">

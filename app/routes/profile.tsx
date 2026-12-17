@@ -57,7 +57,8 @@ export default function ProfilePage() {
         <h2 className="mb-4 text-2xl font-bold">Editar datos</h2>
         <ProfileForm
           key={profile.updatedAt}
-          initial={{ fullName: profile.fullName, club: profile.club, role: profile.role, bio: profile.bio, categories: profile.categories, avatarUrl: profile.avatarUrl }}
+          initial={{ fullName: profile.fullName, club: profile.club, role: profile.role, bio: profile.bio, categories: profile.categories, avatarUrl: profile.avatarUrl, area: profile.area }}
+          showArea={!club}
           submitLabel="Guardar cambios"
           onSubmit={async (p) => {
             await getStore().saveProfile(p);

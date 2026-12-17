@@ -1302,3 +1302,9 @@ $$;
 alter table public.players
   add column schedule jsonb not null default '[]'::jsonb
   check (jsonb_typeof(schedule) = 'array' and jsonb_array_length(schedule) <= 21);
+
+-- ===== 20261230000000_area_perfil.sql =====
+-- Qué entrena el entrenador por su cuenta (fuera de un club): cancha, gimnasio o ambos.
+-- En un club manda el área que le pone el administrador.
+alter table public.profiles
+  add column if not exists area text not null default 'both' check (area in ('both', 'field', 'gym'));

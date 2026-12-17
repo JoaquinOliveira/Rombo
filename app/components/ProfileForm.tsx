@@ -1,9 +1,16 @@
 import { useState } from "react";
+import { cx } from "~/lib/util";
 import { CATEGORIES, ROLES } from "~/lib/catalog";
 import type { ProfileInput } from "~/lib/store";
 import { Avatar } from "./bits";
 
-export function ProfileForm({ initial, submitLabel, onSubmit }: { initial: ProfileInput; submitLabel: string; onSubmit: (p: ProfileInput) => Promise<void> }) {
+const AREA_OPTIONS = [
+  ["both", "Cancha y gimnasio"],
+  ["field", "Solo cancha"],
+  ["gym", "Solo gimnasio"],
+] as const;
+
+export function ProfileForm({ initial, submitLabel, onSubmit, showArea = true }: { initial: ProfileInput; submitLabel: string; onSubmit: (p: ProfileInput) => Promise<void>; showArea?: boolean }) {
   const [p, setP] = useState<ProfileInput>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +59,19 @@ export function ProfileForm({ initial, submitLabel, onSubmit }: { initial: Profi
           </select>
         </label>
       </div>
+      {showArea && (
+        <fieldset>
+          <legend className="label">¿Qué entrenás?</legend>
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-paper-2 p-1" role="radiogroup" aria-label="Qué entrenás">
+            {AREA_OPTIONS.map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={p.area === k} className={cx("tap min-h-11 rounded-lg px-2 text-sm font-semibold leading-tight", p.area === k ? "seg-on shadow-sm" : "text-soft")} onClick={() => set("area", k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-sm text-soft">Te mostramos solo lo tuyo: {p.area === "gym" ? "rutinas, cargas y ejercicios de gimnasio" : p.area === "field" ? "sesiones de cancha, ejercicios y partidos" : "cancha, gimnasio y partidos"}.</p>
+        </fieldset>
+      )}
       <fieldset>
         <legend className="label">Categorías que entrenás</legend>
         <div className="flex flex-wrap gap-2">

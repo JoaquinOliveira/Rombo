@@ -31,7 +31,7 @@ export interface Portal {
   tests: FitnessTest[];
 }
 
-const fillProfile = (p: Profile): Profile => ({ ...p, plan: p.plan ?? "free", acceptedTermsAt: p.acceptedTermsAt ?? null });
+const fillProfile = (p: Profile): Profile => ({ ...p, area: p.area ?? "both", plan: p.plan ?? "free", acceptedTermsAt: p.acceptedTermsAt ?? null });
 const fillPlayer = (p: Player & { inviteCode?: string; linkedUserId?: string | null }): Player => {
   const { inviteCode: _c, linkedUserId: _l, ...rest } = p;
   return { ...rest, accessToken: p.accessToken || accessToken(), lastSeenAt: p.lastSeenAt ?? null, status: p.status ?? "ok", statusNote: p.statusNote ?? "", statusSince: p.statusSince ?? null, schedule: p.schedule ?? [] };
@@ -218,6 +218,7 @@ const demoStore: Store = {
     const d = readDemo();
     if (!d.user) throw new Error("No hay sesión iniciada.");
     const now = nowIso();
+    clubChanged();
     d.profile = { ...p, plan: d.profile?.plan ?? "free", acceptedTermsAt: d.profile?.acceptedTermsAt ?? null, id: d.user.id, createdAt: d.profile?.createdAt ?? now, updatedAt: now };
     writeDemo(d);
     return d.profile;
@@ -462,6 +463,7 @@ const toProfile = (r: Row): Profile => ({
   bio: r.bio ?? "",
   categories: r.categories ?? [],
   avatarUrl: r.avatar_url ?? null,
+  area: r.area === "field" || r.area === "gym" ? r.area : "both",
   plan: r.plan ?? "free",
   acceptedTermsAt: r.accepted_terms_at ?? null,
   createdAt: r.created_at,
@@ -637,13 +639,15 @@ function rememberArea(a: unknown) {
     localStorage.setItem(AREA_KEY, area.value);
   } catch {}
 }
-/** Mi área en el club (cancha, gimnasio o ambos). Fuera de un club, ambos. */
+/** Mi área: la que me puso el club, o la que elegí en mi perfil si entreno por mi cuenta. */
 export async function myArea(): Promise<Area> {
-  if (getStore().mode !== "supabase") return "both";
   if (area && Date.now() - area.at < 60_000) return area.value;
+  const s = getStore();
   try {
-    await getStore().getClub();
-    return area?.value ?? "both";
+    const club = s.mode === "supabase" ? await s.getClub() : null;
+    const a = club ? club.area : toArea((await s.getProfile())?.area);
+    rememberArea(a);
+    return a;
   } catch {
     try {
       return toArea(localStorage.getItem(AREA_KEY));
@@ -803,7 +807,7 @@ const supabaseStore: Store = {
     const r = check(
       await getSupabase()
         .from("profiles")
-        .upsert({ id, full_name: p.fullName, club: p.club, role: p.role, bio: p.bio, categories: p.categories, avatar_url: p.avatarUrl })
+        .upsert({ id, full_name: p.fullName, club: p.club, role: p.role, bio: p.bio, categories: p.categories, avatar_url: p.avatarUrl, ...(p.area ? { area: p.area } : {}) })
         .select()
         .single(),
     );
@@ -1046,6 +1050,7 @@ const memo = new Map<string, { v: unknown; at: number }>();
 const inflight = new Map<string, Promise<unknown>>();
 let memoGen = 0;
 export function forgetMemo() {
+  area = null;
   memo.clear();
   inflight.clear();
   memoGen++;

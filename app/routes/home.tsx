@@ -26,7 +26,7 @@ export default function Home() {
           <h1 className="font-display text-[clamp(56px,9vw,112px)] font-bold uppercase leading-[.9] tracking-tight">Rombo</h1>
           <p className="mt-6 max-w-xl text-xl text-paper/85">Planificá cancha y gimnasio, mandale a cada jugador su plan con un link y seguí quién cumple. Sin planillas.</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link viewTransition to="/entrar" className="btn-accent">
+            <Link viewTransition to="/entrar?crear" className="btn-accent">
               Empezar
             </Link>
           </div>

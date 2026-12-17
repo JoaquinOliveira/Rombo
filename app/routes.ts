@@ -34,5 +34,6 @@ export default [
     route("app/perfil", "routes/profile.tsx"),
     route("app/mas", "routes/more.tsx"),
     route("app/calendario", "routes/calendar.tsx"),
+    route("app/empezar", "routes/setup.tsx"),
   ]),
 ] satisfies RouteConfig;

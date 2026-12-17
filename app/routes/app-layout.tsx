@@ -242,7 +242,8 @@ function RouteProgress() {
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   const { profile, mode, club } = loaderData;
   // El de gimnasio entra directo a su biblioteca.
-  const nav = NAV.map((n) => (n.to === "/app/ejercicios" && club?.area === "gym" ? { ...n, to: "/app/gimnasio", also: ["/app/ejercicios"] } : n));
+  const myArea = club ? club.area : profile.area;
+  const nav = NAV.map((n) => (n.to === "/app/ejercicios" && myArea === "gym" ? { ...n, to: "/app/gimnasio", also: ["/app/ejercicios"] } : n));
   const branded = !!club && (!!club.logo || !!club.color);
   const { pathname } = useLocation();
   // La pestaña a la que vas se marca al tocarla, aunque la pantalla todavía esté cargando.

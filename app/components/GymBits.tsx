@@ -32,7 +32,8 @@ export function KindBadges({ field, gym }: { field: boolean; gym: boolean }) {
 /** Pestañas para pasar de la biblioteca de cancha a la de gimnasio. */
 export function LibraryTabs({ active }: { active: "field" | "gym" }) {
   // Quien trabaja solo cancha o solo gimnasio ve únicamente su biblioteca.
-  const area = (useRouteLoaderData("routes/app-layout") as { club?: { area?: string } | null } | undefined)?.club?.area;
+  const app = useRouteLoaderData("routes/app-layout") as { club?: { area?: string } | null; profile?: { area?: string } } | undefined;
+  const area = app?.club ? app.club.area : app?.profile?.area;
   if (area === "gym" || area === "field") return null;
   const cls = (on: boolean) => `tap rounded-lg px-4 py-2 text-center font-semibold ${on ? "seg-on shadow-sm" : "text-soft hover:text-ink"}`;
   return (

@@ -46,7 +46,13 @@ const ok = (cond, msg) => {
   await p.check("text=Acepto los");
   await p.check("text=Si cargo a menores");
   await p.click("text=Crear mi perfil");
+  await p.waitForURL(/\/app\/empezar$/);
+  ok(await seen("text=Armá tu plantel"), "después del perfil propone armar el plantel");
+  await p.click("text=Jugadores individuales");
+  ok(await seen("text=+ Otro jugador"), "modo individual pide jugadores con sus días");
+  await p.click("text=Lo hago después");
   await p.waitForURL(/\/app$/);
+  ok(await seen("a:has-text('Armá tu plantel')"), "Hoy ofrece armar el plantel si está vacío");
   ok(!!(await demo()).profile.acceptedTermsAt, "guarda la aceptación de términos");
 
   // Grupos: hoy es gratis, se pueden armar varios.
