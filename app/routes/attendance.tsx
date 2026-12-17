@@ -7,7 +7,8 @@ import { gymById } from "~/lib/gym";
 import { lastLoads, loadInputValue, normalizeLoad, sessionMinutes, setsText } from "~/lib/stats";
 import { sessionHref } from "~/lib/session-text";
 import { getStore, type LogInput } from "~/lib/store";
-import type { Player } from "~/lib/types";
+import type { AbsenceReason, Player } from "~/lib/types";
+import { ABSENCE_LABEL, ABSENCE_REASONS } from "~/lib/attendance";
 import { cx, formatDate, initials, todayLocal, enterNext } from "~/lib/util";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
@@ -31,6 +32,8 @@ interface Row {
   minutes: number;
   /** Solo partidos. */
   goals: string;
+  /** Si faltó, por qué. */
+  why: AbsenceReason;
   /** Por ítem de la rutina: series, repeticiones y kilos reales. */
   gym: Record<string, { sets: string; reps: string; kg: string }>;
 }
@@ -61,7 +64,7 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
             return [it.uid, { sets: String(w?.sets ?? it.sets), reps: w?.reps ?? it.reps, kg: loadInputValue(l?.loads[it.uid] ?? "") }];
           }),
         );
-        return [p.id, { here: l?.done ?? defaultHere(p), rpe: l?.rpe ?? null, minutes: l?.minutes ?? planned, goals: l?.goals ? String(l.goals) : "", gym }];
+        return [p.id, { here: l?.done ?? defaultHere(p), rpe: l?.rpe ?? null, minutes: l?.minutes ?? planned, goals: l?.goals ? String(l.goals) : "", why: l?.absence || (p.status === "injured" ? "injured" : ""), gym }];
       }),
     ),
   );
@@ -119,7 +122,8 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
           rpe: r.here ? r.rpe : null,
           minutes: r.here ? r.minutes : null,
           goals: match && r.here ? Number(r.goals) || 0 : null,
-          injured: !r.here && p.status === "injured",
+          injured: !r.here && r.why === "injured",
+          absence: r.here || match ? "" : r.why,
           notes: prev?.notes ?? "",
           loads,
           work,
@@ -164,7 +168,7 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
               <input className="field w-auto" type="date" id="att-date" max={todayLocal()} value={date} onChange={(e) => setDate(e.target.value || todayLocal())} />
             </label>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <button className="font-semibold text-rust" onClick={() => setRows((x) => Object.fromEntries(Object.entries(x).map(([k, r]) => [k, { ...r, here: roster.find((p) => p.id === k)?.status !== "injured" }])))}>
+              <button className="font-semibold text-rust" onClick={() => setRows((x) => Object.fromEntries(Object.entries(x).map(([k, r]) => [k, { ...r, here: roster.find((p) => p.id === k)?.status !== "injured", why: roster.find((p) => p.id === k)?.status === "injured" ? "injured" : r.why }])))}>
                 {match ? "Jugaron todos" : "Vinieron todos"}
               </button>
               <label className="flex items-center gap-2 font-semibold text-soft">
@@ -178,7 +182,7 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
               </label>
             </div>
             <p className="w-full text-xs text-soft">
-              {match ? "Tocá a los que jugaron y anotá sus minutos y goles. " : "Tocá a los que faltaron. "}El esfuerzo es lo que cada jugador te dice que le costó, de 1 a 10.
+              {match ? "Tocá a los que jugaron y anotá sus minutos y goles. " : "Tocá a los que faltaron y marcá por qué: así sabés quién falta seguido y si avisa. "}El esfuerzo es lo que cada jugador te dice que le costó, de 1 a 10.
             </p>
           </section>
 
@@ -205,10 +209,10 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
                       <span className="block truncate text-xs text-soft">
                         {r.here
                           ? [r.rpe ? `esfuerzo ${r.rpe}/10` : "falta el esfuerzo", `${r.minutes} min`, match && Number(r.goals) ? (Number(r.goals) === 1 ? "1 gol" : `${r.goals} goles`) : ""].filter(Boolean).join(" · ")
-                          : p.status === "injured"
-                            ? "Lesionado"
-                            : match
-                              ? "No jugó"
+                          : match
+                            ? "No jugó"
+                            : r.why
+                              ? `Faltó · ${ABSENCE_LABEL[r.why]}`
                               : "Ausente"}
                         {p.status === "return" ? " · vuelta progresiva" : ""}
                         {g ? ` · ${g.name}` : ""}
@@ -218,6 +222,25 @@ export default function Attendance({ loaderData }: Route.ComponentProps) {
                       {isOpen ? "▲" : "▼"}
                     </span>
                   </div>
+
+                  {!r.here && !match && (
+                    <div className="mt-3 border-t border-sand pt-3" role="group" aria-label={`Por qué faltó ${p.name}`}>
+                      <p className="mb-2 text-xs font-semibold text-soft">¿Por qué faltó?</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ABSENCE_REASONS.map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            aria-pressed={r.why === k}
+                            onClick={() => upd(p.id, { why: r.why === k ? "" : k })}
+                            className={cx("tap min-h-9 rounded-full px-3 text-sm font-semibold", r.why === k ? (k === "noshow" ? "bg-rust text-[#fff]" : "bg-ink text-paper") : "bg-paper-2 text-soft")}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {isOpen && (
                     <div className="mt-3 flex flex-col gap-4 border-t border-sand pt-3">

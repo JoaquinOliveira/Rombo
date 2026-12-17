@@ -424,6 +424,7 @@ export async function importRecords(
         work: Object.fromEntries(items.map((it) => [it.uid, { sets: it.sets || null, reps: it.reps }])),
         goals: null,
         injured: false,
+        absence: "",
       },
     ]);
   }

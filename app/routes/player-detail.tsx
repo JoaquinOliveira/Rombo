@@ -12,7 +12,9 @@ import { STATUS_LABEL, StatusBadge, TestResults } from "~/components/PlayerBits"
 import { PlayerForm } from "~/components/TeamForms";
 import { downloadCsv } from "~/lib/csv";
 import { matchLine } from "~/lib/session-text";
-import { gymProgress, loadSummary, playerAlerts, playerStats, sessionsFor } from "~/lib/stats";
+import { ABSENCE_LABEL, attendance, attendanceAlerts, progressReport } from "~/lib/attendance";
+import { AttendanceCard, PERIODS, PeriodPicker, ProgressList, type PeriodKey } from "~/components/AttendanceBits";
+import { addDays, gymProgress, loadSummary, playerAlerts, playerStats, sessionsFor } from "~/lib/stats";
 import { getStore, myArea } from "~/lib/store";
 import { fmtTest, testByKey } from "~/lib/tests";
 import type { Player, PlayerStatus, TrainingSession, WorkoutLog } from "~/lib/types";
@@ -169,7 +171,7 @@ function StatusCard({ player, onSaved }: { player: Player; onSaved: () => Promis
 
 /** Lo que quedó registrado de un jugador en una sesión, en una línea. */
 function logLine(s: TrainingSession, l: WorkoutLog) {
-  if (!l.done) return l.injured ? "Lesionado" : s.kind === "match" ? "No jugó" : l.source === "coach" ? "✗ Ausente" : "✗ No lo pudo hacer";
+  if (!l.done) return l.absence && s.kind !== "match" ? `✗ Faltó · ${ABSENCE_LABEL[l.absence]}` : l.injured ? "Lesionado" : s.kind === "match" ? "No jugó" : l.source === "coach" ? "✗ Ausente" : "✗ No lo pudo hacer";
   const goals = s.kind === "match" && l.goals ? (l.goals === 1 ? "1 gol" : `${l.goals} goles`) : "";
   return [`✓ ${s.kind === "match" ? "Jugó" : "Presente"} ${formatDate(l.date)}`, l.minutes ? `${l.minutes} min` : "", goals, l.rpe ? `esfuerzo ${l.rpe}/10` : ""].filter(Boolean).join(" · ");
 }
@@ -192,7 +194,11 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
     .join(", ");
   const today = todayLocal();
   const st = playerStats(player, allSessions, logs, today);
-  const alerts = playerAlerts(st);
+  const alerts = [...attendanceAlerts(player, allSessions, logs, today), ...playerAlerts(st)];
+  const [period, setPeriod] = useState<PeriodKey>("90");
+  const periodText = PERIODS.find((x) => x[0] === period)![2];
+  const att = attendance(player, allSessions, logs, today, period === "all" ? null : addDays(today, -(Number(period) - 1)));
+  const report = progressReport(player, allSessions, logs, tests, today);
   const progress = gymProgress(player.id, allSessions, logs);
   const byLog = new Map(logs.map((l) => [l.sessionId, l]));
   const reload = async () => {
@@ -220,7 +226,7 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
         l.date,
         s.kind === "match" ? "Partido" : "Entrenamiento",
         s.kind === "match" ? matchLine(s) : s.title,
-        l.done ? "Sí" : l.injured ? "Lesionado" : "No",
+        l.done ? "Sí" : l.absence ? `No (${ABSENCE_LABEL[l.absence]})` : l.injured ? "No (lesionado)" : "No",
         l.rpe,
         l.minutes,
         s.kind === "match" ? (l.goals ?? 0) : null,
@@ -343,6 +349,19 @@ export default function PlayerDetail({ loaderData }: Route.ComponentProps) {
               <AlertList alerts={alerts} />
             </section>
           )}
+          <Block title="Asistencia">
+            <div className="self-start">
+              <PeriodPicker value={period} onChange={setPeriod} />
+            </div>
+            <AttendanceCard att={att} period={periodText} />
+          </Block>
+          <Block title="Cómo viene" hint={report.length ? "Gimnasio y tests, del primer registro al último, y qué lo explica." : undefined}>
+            {report.length ? (
+              <ProgressList items={report} />
+            ) : (
+              <p className="rounded-2xl bg-white p-4 text-soft">Cuando tenga al menos dos registros de kilos en un ejercicio o dos tomas de un test, acá ves si progresa, si está estancado o si bajó, y por qué.</p>
+            )}
+          </Block>
           <section className="card">
             <WeekBars weeks={st.weeks} />
           </section>

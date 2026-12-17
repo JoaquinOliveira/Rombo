@@ -178,6 +178,9 @@ export interface Player {
   updatedAt: string;
 }
 
+/** Motivo de una falta. Lesión y enfermedad no cuentan en contra del cumplimiento. */
+export type AbsenceReason = "" | "injured" | "sick" | "study" | "travel" | "notice" | "noshow";
+
 /** Lo que el jugador registra después de entrenar. */
 export interface WorkoutLog {
   id: string;
@@ -199,6 +202,8 @@ export interface WorkoutLog {
   goals: number | null;
   /** No vino porque estaba lesionado: no cuenta como falta. */
   injured: boolean;
+  /** Por qué faltó (vacío si vino o no se sabe). */
+  absence: AbsenceReason;
   /** Quién lo cargó: el jugador desde su link o el entrenador (asistencia). */
   source: "player" | "coach";
   createdAt: string;

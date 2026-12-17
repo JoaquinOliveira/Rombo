@@ -6,10 +6,12 @@ import { AlertList, Meter, Stat, WeekBars } from "~/components/Charts";
 import { StatusBadge } from "~/components/PlayerBits";
 import { downloadCsv } from "~/lib/csv";
 import { VENUES, matchOutcome } from "~/lib/session-text";
+import { ABSENCE_LABEL, attendance, attendanceAlerts, reasonsText } from "~/lib/attendance";
+import { PERIODS, PeriodPicker, type PeriodKey } from "~/components/AttendanceBits";
 import { addDays, playerAlerts, playerStats, weeklyLoads } from "~/lib/stats";
 import { scoped } from "~/lib/scope";
 import { getStore } from "~/lib/store";
-import { formatDate, todayLocal } from "~/lib/util";
+import { cx, formatDate, todayLocal } from "~/lib/util";
 
 export async function clientLoader() {
   const store = getStore();
@@ -47,7 +49,7 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
       team
         .map((p) => {
           const st = playerStats(p, sessions, logs, today);
-          return { p, st, alerts: playerAlerts(st) };
+          return { p, st, alerts: [...attendanceAlerts(p, sessions, logs, today), ...playerAlerts(st)] };
         })
         .sort((a, b) => b.alerts.length - a.alerts.length || (a.st.adherence ?? 101) - (b.st.adherence ?? 101)),
     [team, sessions, logs, today],
@@ -90,6 +92,24 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
     .sort((a, b) => b.date!.localeCompare(a.date!));
   const outcomes = matches.map((m) => matchOutcome(m.result)).filter(Boolean);
   const gName = groups.find((g) => g.id === group)?.name;
+  const [period, setPeriod] = useState<PeriodKey>("28");
+  const periodFrom = period === "all" ? null : addDays(today, -(Number(period) - 1));
+  const atts = useMemo(() => team.map((p) => ({ p, a: attendance(p, sessions, logs, today, periodFrom) })), [team, sessions, logs, today, periodFrom]);
+  const teamAtt = atts.reduce(
+    (t, { a }) => {
+      t.present += a.present;
+      t.absent += a.absent;
+      t.excused += a.excused;
+      for (const [k, n] of Object.entries(a.byReason)) t.by[k as keyof typeof t.by] = (t.by[k as keyof typeof t.by] ?? 0) + n;
+      return t;
+    },
+    { present: 0, absent: 0, excused: 0, by: {} as Record<string, number> },
+  );
+  const teamPct = teamAtt.present + teamAtt.absent - teamAtt.excused ? Math.round((teamAtt.present / (teamAtt.present + teamAtt.absent - teamAtt.excused)) * 100) : null;
+  const missers = atts
+    .filter(({ a }) => a.absent - a.excused > 0)
+    .sort((x, y) => y.a.absent - y.a.excused - (x.a.absent - x.a.excused) || (y.a.byReason.noshow ?? 0) - (x.a.byReason.noshow ?? 0))
+    .slice(0, 6);
 
   const exportCsv = () => {
     downloadCsv(`Rombo - ${gName ?? "Plantel"} - ${today}`, [
@@ -196,6 +216,64 @@ export default function Stats({ loaderData }: Route.ComponentProps) {
           )}
         </section>
       </div>
+
+      {teamAtt.present + teamAtt.absent > 0 && (
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold">Asistencia</h2>
+              <p className="text-sm text-soft">Lesión y enfermedad no cuentan como falta.</p>
+            </div>
+            <PeriodPicker value={period} onChange={setPeriod} />
+          </div>
+          <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.3fr]">
+            <div className="card flex flex-col gap-3">
+              <p className="flex items-end gap-3">
+                <span className={cx("font-display text-5xl font-bold leading-none", teamPct !== null && teamPct < 70 ? "text-rust" : "text-pitch")}>{teamPct === null ? "–" : `${teamPct}%`}</span>
+                <span className="pb-0.5 text-sm text-soft">
+                  {teamAtt.present} presentes · {teamAtt.absent} {teamAtt.absent === 1 ? "falta" : "faltas"} {PERIODS.find((x) => x[0] === period)![2]}
+                </span>
+              </p>
+              {teamAtt.absent > 0 && (
+                <>
+                  <p className="text-sm">Faltas: {reasonsText(teamAtt.by)}.</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.entries(teamAtt.by)
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([k, n]) => (
+                        <span key={k} className={cx("rounded-full px-2.5 py-1 text-xs font-semibold", k === "noshow" ? "bg-rust/15 text-rust" : "bg-paper-2 text-soft")}>
+                          {k ? ABSENCE_LABEL[k as keyof typeof ABSENCE_LABEL] : "Sin motivo"} · {n}
+                        </span>
+                      ))}
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="card">
+              <h3 className="mb-2 font-bold">Los que más faltan</h3>
+              {missers.length ? (
+                <ul className="flex flex-col divide-y divide-sand">
+                  {missers.map(({ p, a }) => (
+                    <li key={p.id}>
+                      <Link viewTransition to={`/app/jugadores/${p.id}`} className="tap flex items-center gap-3 py-2">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{p.name}</span>
+                          <span className="block truncate text-sm text-soft">
+                            Vino a {a.present} de {a.recorded} · {reasonsText(a.byReason)}
+                          </span>
+                        </span>
+                        <span className={cx("flex-none font-display text-lg font-bold", (a.pct ?? 100) < 70 ? "text-rust" : "text-ink")}>{a.pct === null ? "–" : `${a.pct}%`}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-soft">Nadie faltó sin una razón de salud. Bien ahí.</p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {matches.length > 0 && (
         <section>

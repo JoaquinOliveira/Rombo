@@ -36,7 +36,7 @@ const fillPlayer = (p: Player & { inviteCode?: string; linkedUserId?: string | n
   const { inviteCode: _c, linkedUserId: _l, ...rest } = p;
   return { ...rest, accessToken: p.accessToken || accessToken(), lastSeenAt: p.lastSeenAt ?? null, status: p.status ?? "ok", statusNote: p.statusNote ?? "", statusSince: p.statusSince ?? null, schedule: p.schedule ?? [] };
 };
-const fillLog = (l: WorkoutLog): WorkoutLog => ({ ...l, source: l.source ?? "player", work: l.work ?? {}, goals: l.goals ?? null, injured: l.injured ?? false });
+const fillLog = (l: WorkoutLog): WorkoutLog => ({ ...l, source: l.source ?? "player", work: l.work ?? {}, goals: l.goals ?? null, injured: l.injured ?? false, absence: l.absence ?? (l.injured ? "injured" : "") });
 
 /** Completa los campos que no tenían las sesiones guardadas antes del gimnasio y los grupos. */
 const fillSession = (s: TrainingSession): TrainingSession => ({
@@ -540,6 +540,7 @@ const toLog = (r: Row): WorkoutLog => ({
   work: r.work ?? {},
   goals: r.goals ?? null,
   injured: r.injured ?? false,
+  absence: r.absence ?? (r.injured ? "injured" : ""),
   source: r.source ?? "player",
   createdAt: r.created_at,
   updatedAt: r.updated_at,
@@ -558,7 +559,22 @@ const logRow = (l: LogInput) => ({
   work: l.work,
   goals: l.goals,
   injured: l.injured,
+  absence: l.absence ?? "",
 });
+
+/**
+ * Sube registros de asistencia. Si la base todavía no tiene la columna del motivo de la falta
+ * (migración sin aplicar), los sube sin ella en vez de fallar.
+ */
+async function upsertLogs(rows: ReturnType<typeof logRow>[], one = false) {
+  const send = (rs: object[]) => {
+    const q = getSupabase().from("workout_logs").upsert(rs, { onConflict: "session_id,player_id" });
+    return one ? q.select().single() : q;
+  };
+  let res = await send(rows);
+  if (res.error && /absence/.test(res.error.message)) res = await send(rows.map(({ absence: _, ...r }) => r));
+  return check(res);
+}
 
 const toTest = (r: Row): FitnessTest => ({ id: r.id, ownerId: r.owner_id, playerId: r.player_id, date: r.date, test: r.test, value: Number(r.value), createdAt: r.created_at });
 
@@ -710,7 +726,7 @@ export async function flushOutbox(): Promise<number> {
   let sent = 0;
   while (queue.length) {
     try {
-      check(await getSupabase().from("workout_logs").upsert(queue[0]!.map(logRow), { onConflict: "session_id,player_id" }));
+      await upsertLogs(queue[0]!.map(logRow));
     } catch {
       break;
     }
@@ -936,13 +952,13 @@ const supabaseStore: Store = {
   },
   async saveLog(l) {
     // El dueño (entrenador) lo completa la base a partir del jugador.
-    const r = check(await getSupabase().from("workout_logs").upsert(logRow(l), { onConflict: "session_id,player_id" }).select().single());
+    const r = await upsertLogs([logRow(l)], true);
     return toLog(r);
   },
   async saveLogs(list) {
     if (!list.length) return "saved";
     try {
-      check(await getSupabase().from("workout_logs").upsert(list.map(logRow), { onConflict: "session_id,player_id" }));
+      await upsertLogs(list.map(logRow));
       return "saved";
     } catch (e) {
       if (!isOffline(e)) throw e;
